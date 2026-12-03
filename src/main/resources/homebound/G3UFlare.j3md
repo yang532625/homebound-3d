@@ -1,0 +1,23 @@
+MaterialDef G3UFlare {
+    MaterialParameters {
+        Int BoundDrawBuffer
+        Vector2 SunPos
+        Vector3 Tint
+        Float Core
+        Float CoreSize
+        Float Glare
+        Float GlareRadius
+        Float Streak
+        Float Spikes
+        Float Ghosts
+        Float Rays
+        Float Time
+        Float Flash : 0.0
+    }
+    Technique {
+        VertexShader   GLSL150: homebound/G3UFlare.vert
+        FragmentShader GLSL150: homebound/G3UFlare.frag
+        WorldParameters { WorldViewProjectionMatrix }
+        Defines { BOUND_DRAW_BUFFER: BoundDrawBuffer }
+    }
+}

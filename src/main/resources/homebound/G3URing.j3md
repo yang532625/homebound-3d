@@ -1,0 +1,36 @@
+MaterialDef G3URing {
+    MaterialParameters {
+        Int BoundDrawBuffer
+        Texture2D RingMap
+        Vector3 SunDir
+        Vector3 SunColor
+        Vector3 Axis
+        Vector3 East0
+        Vector3 Front0
+        Vector3 Center
+        Float Radius
+        Float Inner
+        Float Outer
+        Float Unlit
+        Float Gain : 1.0
+        Float Alpha : 1.0
+        FloatArray Arcs
+        Float ArcR0
+        Float ArcR1
+        Float ArcAlpha
+        Int ArcCount
+    }
+    Technique {
+        VertexShader   GLSL150: homebound/G3URing.vert
+        FragmentShader GLSL150: homebound/G3URing.frag
+        WorldParameters {
+            WorldViewProjectionMatrix
+            WorldMatrix
+            CameraPosition
+        }
+        Defines {
+            BOUND_DRAW_BUFFER: BoundDrawBuffer
+            ARCS : ArcCount
+        }
+    }
+}

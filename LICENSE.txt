@@ -1,0 +1,28 @@
+HOMEBOUND and HOMEBOUND 3D
+Copyright (c) 2026 Yang Torres Aguilera. All rights reserved.
+
+This game, including its source code, shaders, artwork, story, data and
+design, was created by Yang Torres Aguilera as coursework for CGS 1060.
+
+This is NOT open-source software. It is published only so that the
+instructor and classmates can review and run it for grading.
+
+You MAY:
+  - view and run this software for the purpose of evaluating the author's
+    coursework.
+
+You MAY NOT, without the author's prior written permission:
+  - copy, reuse, republish, or redistribute any part of this software;
+  - submit any part of it, modified or not, as your own work in any course;
+  - remove or alter the authorship, copyright or watermark notices it
+    contains.
+
+This project contains hidden authorship watermarks. Copies that keep them
+can be traced to this original. Submitting this work, or a derivative of it,
+as your own is plagiarism and a violation of academic-integrity policy.
+
+Third-party components keep their own licenses: the 3D version depends on
+jMonkeyEngine and LWJGL (BSD licenses), which are not covered by this notice.
+
+Author: Yang Torres Aguilera
+Contact: via the course instructor.

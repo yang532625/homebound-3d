@@ -1,0 +1,26 @@
+MaterialDef G3USky {
+    MaterialParameters {
+        Int BoundDrawBuffer
+        Vector3 Top
+        Vector3 Bottom
+        Vector3 Neb0
+        Vector3 Neb1
+        Vector3 Neb2
+        Vector3 Neb3
+        Vector3 Accent
+        Vector2 Offset
+        Vector2 BandOffset
+        Vector4 River
+        Vector4 Band
+        Float Seed
+        Float Warp
+        Float Zoom
+        Float Intensity
+    }
+    Technique {
+        VertexShader   GLSL150: homebound/G3UScreen.vert
+        FragmentShader GLSL150: homebound/G3USky.frag
+        WorldParameters { }
+        Defines { BOUND_DRAW_BUFFER: BoundDrawBuffer }
+    }
+}

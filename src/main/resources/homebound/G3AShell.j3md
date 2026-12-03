@@ -1,0 +1,32 @@
+MaterialDef G3AShell {
+    MaterialParameters {
+        Vector4 Color
+        Float Hit
+        Float Time
+        Float Strength
+        Float Exposure
+        Float GlowAmt
+        Int Mode
+    }
+    Technique {
+        VertexShader GLSL150 : homebound/G3AShell.vert
+        FragmentShader GLSL150 : homebound/G3AShell.frag
+        WorldParameters {
+            WorldViewProjectionMatrix
+            WorldMatrix
+            CameraPosition
+        }
+    }
+    Technique Glow {
+        VertexShader GLSL150 : homebound/G3AShell.vert
+        FragmentShader GLSL150 : homebound/G3AShell.frag
+        WorldParameters {
+            WorldViewProjectionMatrix
+            WorldMatrix
+            CameraPosition
+        }
+        Defines {
+            GLOW_PASS
+        }
+    }
+}

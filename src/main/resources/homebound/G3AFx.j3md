@@ -1,0 +1,42 @@
+MaterialDef G3AFx {
+
+    MaterialParameters {
+        Float GlowAmt
+        Float Exposure
+        Boolean Plane
+        Texture2D Tex
+    }
+
+    Technique {
+        VertexShader GLSL150 : homebound/G3AFx.vert
+        FragmentShader GLSL150 : homebound/G3AFx.frag
+
+        WorldParameters {
+            ViewProjectionMatrix
+            WorldMatrix
+            CameraPosition
+        }
+
+        Defines {
+            PLANE : Plane
+            HAS_TEX : Tex
+        }
+    }
+
+    Technique Glow {
+        VertexShader GLSL150 : homebound/G3AFx.vert
+        FragmentShader GLSL150 : homebound/G3AFx.frag
+
+        WorldParameters {
+            ViewProjectionMatrix
+            WorldMatrix
+            CameraPosition
+        }
+
+        Defines {
+            GLOW_PASS
+            PLANE : Plane
+            HAS_TEX : Tex
+        }
+    }
+}

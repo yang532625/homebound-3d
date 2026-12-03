@@ -1,0 +1,20 @@
+MaterialDef G3UStars {
+    MaterialParameters {
+        Int BoundDrawBuffer
+        Vector2 Offset
+        Vector2 Wrap
+        Float Flow
+        Float Streak
+        Float Warp
+        Float PxScale
+        Float Time
+        Float Twinkle
+        Float Gain
+    }
+    Technique {
+        VertexShader   GLSL150: homebound/G3UStars.vert
+        FragmentShader GLSL150: homebound/G3UStars.frag
+        WorldParameters { }
+        Defines { BOUND_DRAW_BUFFER: BoundDrawBuffer }
+    }
+}

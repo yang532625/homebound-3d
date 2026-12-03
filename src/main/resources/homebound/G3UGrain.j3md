@@ -1,0 +1,15 @@
+MaterialDef G3UGrain {
+    MaterialParameters {
+        Int BoundDrawBuffer
+        Int NumSamples
+        Texture2D Texture
+        Float Grain : 0.02
+        Float Time
+    }
+    Technique {
+        VertexShader   GLSL150: Common/MatDefs/Post/Post.vert
+        FragmentShader GLSL150: homebound/G3UGrain.frag
+        WorldParameters { Resolution }
+        Defines { BOUND_DRAW_BUFFER: BoundDrawBuffer }
+    }
+}

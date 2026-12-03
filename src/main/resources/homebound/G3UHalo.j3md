@@ -1,0 +1,51 @@
+MaterialDef G3UHalo {
+    MaterialParameters {
+        Int BoundDrawBuffer
+        Vector3 SunDir
+        Vector3 SunColor
+        Vector3 HaloColor
+        Vector3 MieColor
+        Vector3 SunsetColor
+        Vector3 DetachedColor
+        Vector3 Center
+        Float Radius
+        Float HaloSize
+        Float Strength
+        Float Alpha : 1.0
+        // haze / aerosol amount (relative to the gas), its forward-scattering asymmetry and the cap on the backlit boost
+        Float Mie : 0.25
+        Float Forward : 0.5
+        Float MaxBoost : 6.0
+        // detached haze layer (Titan): altitude and width in planet radii, strength
+        Float Detached : 0.0
+        Float DetachedWidth : 0.01
+        Float DetachedStrength : 0.0
+        // cinematic multiplier (G3Universe.setLimbGlow)
+        Float Boost : 1.0
+        // bloom of the limb (G3Universe.setLimbBloom); 0 = not in the glow buffer
+        Float Glow : 0.0
+    }
+    Technique {
+        VertexShader   GLSL150: homebound/G3UPlanet.vert
+        FragmentShader GLSL150: homebound/G3UHalo.frag
+        WorldParameters {
+            WorldViewProjectionMatrix
+            WorldMatrix
+            CameraPosition
+        }
+        Defines { BOUND_DRAW_BUFFER: BoundDrawBuffer }
+    }
+    Technique Glow {
+        VertexShader   GLSL150: homebound/G3UPlanet.vert
+        FragmentShader GLSL150: homebound/G3UHalo.frag
+        WorldParameters {
+            WorldViewProjectionMatrix
+            WorldMatrix
+            CameraPosition
+        }
+        Defines {
+            BOUND_DRAW_BUFFER: BoundDrawBuffer
+            GLOW_PASS
+        }
+    }
+}

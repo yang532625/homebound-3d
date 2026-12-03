@@ -1,0 +1,69 @@
+MaterialDef G3UPlanet {
+    MaterialParameters {
+        Int BoundDrawBuffer
+        Texture2D ColorMap
+        Texture2D DetailMap
+        Texture2D RingMap
+        Boolean Earth
+        Boolean Clouds
+        Vector3 Axis
+        Vector3 East0
+        Vector3 Front0
+        Vector3 SunDir
+        Vector3 SunColor
+        Vector3 RimColor
+        Vector3 Ambient
+        Float Rot
+        Float CloudRot
+        Float Soft
+        Float Gamma
+        Float Limb
+        Float Bump
+        Float RimStrength
+        Float RimPower
+        Float RingInner
+        Float RingOuter
+        Float Alpha : 1.0
+        Float Grain
+        Float SlopeScale : 1.0
+        Float Desat : 0.0
+        Float Lift : 0.0
+        // optically thick haze worlds (Titan): 0..1, the violet tint of the haze top seen edge-on
+        Float Haze : 0.0
+        Vector3 EdgeColor
+        // Earth: colour of grazing (reddened) sunlight, twilight limb scattering strength, city-light level 0..1
+        Vector3 SunsetColor
+        Float Twilight : 1.0
+        Float CityLights : 1.0
+        // glow pass: 1 = the globe occludes bloom behind it (G3Universe.setBloomOcclusion)
+        Float Occlude : 1.0
+    }
+    Technique {
+        VertexShader   GLSL150: homebound/G3UPlanet.vert
+        FragmentShader GLSL150: homebound/G3UPlanet.frag
+        WorldParameters {
+            WorldViewProjectionMatrix
+            WorldMatrix
+            CameraPosition
+        }
+        Defines {
+            BOUND_DRAW_BUFFER: BoundDrawBuffer
+            DETAIL : DetailMap
+            RINGS : RingMap
+            EARTH : Earth
+            CLOUDS : Clouds
+        }
+    }
+    Technique Glow {
+        VertexShader   GLSL150: homebound/G3UPlanet.vert
+        FragmentShader GLSL150: homebound/G3UOccluder.frag
+        WorldParameters {
+            WorldViewProjectionMatrix
+            WorldMatrix
+        }
+        Defines {
+            BOUND_DRAW_BUFFER: BoundDrawBuffer
+            CLOUDS : Clouds
+        }
+    }
+}

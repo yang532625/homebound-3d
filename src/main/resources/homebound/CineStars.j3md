@@ -1,0 +1,17 @@
+MaterialDef CineStars {
+    MaterialParameters {
+        Int BoundDrawBuffer
+        Float Gain : 1.0
+        Float PxScale : 1.0
+        Vector2 Px
+    }
+    Technique {
+        VertexShader   GLSL150: homebound/CineStars.vert
+        FragmentShader GLSL150: homebound/CineStars.frag
+        WorldParameters {
+            ViewMatrix
+            ProjectionMatrix
+        }
+        Defines { BOUND_DRAW_BUFFER: BoundDrawBuffer }
+    }
+}

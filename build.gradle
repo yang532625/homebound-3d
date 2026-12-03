@@ -1,0 +1,42 @@
+plugins {
+    id 'java'
+    id 'application'
+}
+
+group = 'homebound'
+version = '3.0'
+
+// bytecode for Java 17, built with any JDK 17 or newer
+tasks.withType(JavaCompile).configureEach { options.release = 17 }
+
+repositories { mavenCentral() }
+
+def jme = '3.10.0-stable'
+dependencies {
+    implementation "org.jmonkeyengine:jme3-core:$jme"
+    implementation "org.jmonkeyengine:jme3-desktop:$jme"
+    implementation "org.jmonkeyengine:jme3-lwjgl3:$jme"
+    implementation "org.jmonkeyengine:jme3-effects:$jme"
+}
+
+application { mainClass = 'homebound.gl.Main3D' }
+
+tasks.withType(JavaCompile).configureEach { options.encoding = 'UTF-8' }
+
+// one self-contained jar: java -jar Homebound3D.jar
+tasks.register('fatJar', Jar) {
+    archiveFileName = 'Homebound3D.jar'
+    destinationDirectory = rootProject.projectDir
+    manifest { attributes(
+            'Main-Class': 'homebound.gl.Main3D',
+            'Implementation-Title': 'HOMEBOUND 3D',
+            'Implementation-Vendor': 'Yang Torres Aguilera',
+            'Author': 'Yang Torres Aguilera',
+            'Copyright': 'Copyright (c) 2026 Yang Torres Aguilera. All rights reserved.',
+            'Build-Signature': 'HB-daad85aa-5352-4993-a02f-f62c5cd085d2') }
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    from sourceSets.main.output
+    dependsOn configurations.runtimeClasspath
+    from { configurations.runtimeClasspath.collect { it.isDirectory() ? it : zipTree(it) } }
+    exclude 'META-INF/*.SF', 'META-INF/*.DSA', 'META-INF/*.RSA', 'module-info.class'
+}

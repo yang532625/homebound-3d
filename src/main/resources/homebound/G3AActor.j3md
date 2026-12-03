@@ -1,0 +1,65 @@
+MaterialDef G3AActor {
+
+    MaterialParameters {
+        Float Flash
+        Float Emis
+        Vector3 EmisTint
+        Float GlowAmt
+        Vector3 RigCam
+        Vector3 RigFill
+        Float SunGlow
+        Float Sun
+        Float Exposure
+        Vector3 Rim
+        Float Dim
+        Int Debug
+        Float Seed
+        Float RockR
+        TextureCubeMap Sky
+        Float SkyAmt
+        Float Outline
+        Vector4 OutlineColor
+        Boolean IsOutline
+        Float RimGlow
+        Vector4 XP0
+        Vector4 XP1
+        Vector4 XP2
+        Vector4 XP3
+        Vector4 XC0
+        Vector4 XC1
+        Vector4 XC2
+        Vector4 XC3
+    }
+
+    Technique {
+        VertexShader GLSL150 : homebound/G3AActor.vert
+        FragmentShader GLSL150 : homebound/G3AActor.frag
+
+        WorldParameters {
+            WorldViewProjectionMatrix
+            WorldMatrix
+            CameraPosition
+        }
+
+        Defines {
+            HAS_SKY : Sky
+            OUTLINE : IsOutline
+        }
+    }
+
+    Technique Glow {
+        VertexShader GLSL150 : homebound/G3AActor.vert
+        FragmentShader GLSL150 : homebound/G3AActor.frag
+
+        WorldParameters {
+            WorldViewProjectionMatrix
+            WorldMatrix
+            CameraPosition
+        }
+
+        Defines {
+            GLOW_PASS
+            OUTLINE : IsOutline
+        }
+    }
+}

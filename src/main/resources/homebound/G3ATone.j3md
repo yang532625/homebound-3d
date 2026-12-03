@@ -1,0 +1,15 @@
+MaterialDef G3ATone {
+    MaterialParameters {
+        Int BoundDrawBuffer
+        Int NumSamples
+        Int NumSamplesDepth
+        Texture2D Texture
+        Float Exposure
+    }
+    Technique {
+        VertexShader GLSL150 : homebound/G3ATone.vert
+        FragmentShader GLSL150 : homebound/G3ATone.frag
+        WorldParameters {
+        }
+    }
+}

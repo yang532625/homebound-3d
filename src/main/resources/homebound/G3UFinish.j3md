@@ -1,0 +1,17 @@
+MaterialDef G3UFinish {
+    MaterialParameters {
+        Int BoundDrawBuffer
+        Int NumSamples
+        Texture2D Texture
+        Float Exposure : 1.0
+        Float Vignette : 0.3
+        Float Aberration : 0.0
+        Float Saturation : 1.0
+    }
+    Technique {
+        VertexShader   GLSL150: Common/MatDefs/Post/Post.vert
+        FragmentShader GLSL150: homebound/G3UFinish.frag
+        WorldParameters { }
+        Defines { BOUND_DRAW_BUFFER: BoundDrawBuffer }
+    }
+}
