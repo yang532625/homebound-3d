@@ -117,7 +117,7 @@ void main() {
     if (tl > 1e-4 && m_Bump > 0.0) {
         T /= tl;
         vec3 U = cross(n, T);
-        vec2 e = det.xy * 2.0 - 1.0;
+        vec2 e = det.xw * 2.0 - 1.0; // two-channel slope map (G3UTex), sampled as (x, x, x, y)
         vec2 sl = sign(e) * e * e * m_SlopeScale;
         ndlB = ndl - m_Bump * (sl.x * dot(T, L) + sl.y * dot(U, L));
     }

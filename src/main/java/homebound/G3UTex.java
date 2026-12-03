@@ -16,11 +16,15 @@ import java.util.concurrent.LinkedBlockingDeque;
 /**
  * GPU resources for the waypoint bodies, converted from the procedural {@link PlanetTex} equirectangular maps:
  * albedo (sRGB, ocean mask in alpha), a detail map (east/north surface slope, cloud cover, city lights; RGBA8 with
- * square-root companding of the slopes) and the radial ring profile, plus the body's globe mesh.
+ * square-root companding of the slopes; two-channel for bodies that only carry the slopes, see {@link #mipImage}) and the radial ring profile, plus
+ * the body's globe mesh.
  * <p>
  * Everything CPU-side (texture generation, conversion, mesh building) runs on a background thread in priority order
  * ({@link #prioritize}); the GL upload is done by the render thread one texture per frame ({@link #uploadStep}).
- * Mipmaps are generated on the GPU, sampling is trilinear with 16x anisotropy.
+ * Mipmaps are built on the CPU, sampling is trilinear with 16x anisotropy.
+ * <p>
+ * GPU copies are not permanent: {@link #release} frees a set's textures (the CPU data stays, so a later
+ * {@link #uploadStep} brings them back), which lets the universe keep only the bodies of the current level resident.
  */
 final class G3UTex {
     private G3UTex() { }
@@ -34,6 +38,8 @@ final class G3UTex {
         float slopeScale = 1;
         /** The globe mesh (shared unit sphere, or this body's irregular outline). */
         Mesh mesh;
+        /** The GL textures were freed at least once (see {@link #release}): re-uploads reset jME's binding cache. */
+        boolean released;
         Set(String id) { this.id = id; }
     }
 
@@ -94,6 +100,9 @@ final class G3UTex {
         for (Texture2D t : new Texture2D[]{s.color, s.detail, s.ring}) {
             if (t == null || !t.getImage().isUpdateNeeded()) continue;
             long t0 = System.nanoTime();
+            // a freed image keeps its Java identity: jME's texture-unit cache may still name it as bound, and would then
+            // skip the bind before uploading into the new GL name
+            if (s.released) { r.invalidateState(); s.released = false; }
             String what;
             if (t.getImage().getWidth() * t.getImage().getHeight() > STREAM_TEXELS) what = streamStep(t);
             else {
@@ -113,10 +122,30 @@ final class G3UTex {
     private static final int STREAM_BYTES = 1 << 19;
     private static final int GL_TEXTURE_2D = 0x0DE1, GL_TEXTURE_BINDING_2D = 0x8069, GL_RGBA = 0x1908, GL_UNSIGNED_BYTE = 0x1401,
             GL_SRGB8_ALPHA8 = 0x8C43, GL_RGBA8 = 0x8058, GL_TEXTURE_MAX_LEVEL = 0x813D, GL_TEXTURE_BASE_LEVEL = 0x813C,
-            GL_UNPACK_ALIGNMENT = 0x0CF5, GL_PIXEL_UNPACK_BUFFER_BINDING = 0x88EF;
+            GL_UNPACK_ALIGNMENT = 0x0CF5, GL_PIXEL_UNPACK_BUFFER_BINDING = 0x88EF, GL_RG = 0x8227, GL_RG8 = 0x822B,
+            GL_TEXTURE_SWIZZLE_RGBA = 0x8E46, GL_RED = 0x1903, GL_GREEN = 0x1904;
 
     private static final class Stream { int id, level, row; }
     private static final java.util.IdentityHashMap<Texture2D, Stream> STREAMS = new java.util.IdentityHashMap<>();
+    /** Images whose GL name was made here (streamed), not by jME: jME's object manager does not know them. */
+    private static final java.util.Set<Image> OWN_NAMES = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+
+    /**
+     * Frees this set's GPU textures (render thread). The CPU-side images stay, flagged for upload, so
+     * {@link #uploadStep} (or jME on first use) brings them back. The caller must no longer render materials that
+     * use them this frame.
+     */
+    static void release(Renderer r, Set s) {
+        for (Texture2D t : new Texture2D[]{s.color, s.detail, s.ring}) {
+            if (t == null) continue;
+            Image img = t.getImage();
+            Stream st = STREAMS.remove(t);
+            if (st != null && st.id != 0) org.lwjgl.opengl.GL11.glDeleteTextures(st.id); // a half-streamed upload
+            if (OWN_NAMES.remove(img)) r.deleteImage(img);   // immediate; resets the image (id -1, update needed)
+            else if (img.getId() != -1) img.dispose();         // jME's: deleted (and reset) at the end of this frame
+        }
+        s.released = true;
+    }
 
     /**
      * One step of a streamed upload: allocate the GL texture with all its (CPU-built) mip levels, then fill level 0 in
@@ -128,20 +157,24 @@ final class G3UTex {
         Stream st = STREAMS.computeIfAbsent(t, k -> new Stream());
         int w = img.getWidth(), h = img.getHeight();
         int[] sizes = img.getMipMapSizes();
+        boolean rg = img.getFormat() == Image.Format.Luminance8Alpha8;
+        int bpp = rg ? 2 : 4, fmt = rg ? GL_RG : GL_RGBA;
         java.nio.ByteBuffer data = img.getData(0);
         int prev = org.lwjgl.opengl.GL11.glGetInteger(GL_TEXTURE_BINDING_2D);
         int prevAlign = org.lwjgl.opengl.GL11.glGetInteger(GL_UNPACK_ALIGNMENT);
         if (org.lwjgl.opengl.GL11.glGetInteger(GL_PIXEL_UNPACK_BUFFER_BINDING) != 0) org.lwjgl.opengl.GL15.glBindBuffer(0x88EC, 0);
-        org.lwjgl.opengl.GL11.glPixelStorei(GL_UNPACK_ALIGNMENT, 4);
+        org.lwjgl.opengl.GL11.glPixelStorei(GL_UNPACK_ALIGNMENT, rg ? 1 : 4);
         String what;
         try {
             if (st.id == 0) {
                 st.id = org.lwjgl.opengl.GL11.glGenTextures();
                 org.lwjgl.opengl.GL11.glBindTexture(GL_TEXTURE_2D, st.id);
-                int ifmt = img.getColorSpace() == ColorSpace.sRGB ? GL_SRGB8_ALPHA8 : GL_RGBA8;
+                int ifmt = rg ? GL_RG8 : img.getColorSpace() == ColorSpace.sRGB ? GL_SRGB8_ALPHA8 : GL_RGBA8;
                 for (int l = 0; l < sizes.length; l++)
-                    org.lwjgl.opengl.GL11.glTexImage2D(GL_TEXTURE_2D, l, ifmt, Math.max(1, w >> l), Math.max(1, h >> l), 0, GL_RGBA,
+                    org.lwjgl.opengl.GL11.glTexImage2D(GL_TEXTURE_2D, l, ifmt, Math.max(1, w >> l), Math.max(1, h >> l), 0, fmt,
                             GL_UNSIGNED_BYTE, (java.nio.ByteBuffer) null);
+                // as jME uploads Luminance8Alpha8 on a core context: RG8 read as (r, r, r, g)
+                if (rg) org.lwjgl.opengl.GL11.glTexParameteriv(GL_TEXTURE_2D, GL_TEXTURE_SWIZZLE_RGBA, new int[]{GL_RED, GL_RED, GL_RED, GL_GREEN});
                 org.lwjgl.opengl.GL11.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_BASE_LEVEL, 0);
                 org.lwjgl.opengl.GL11.glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAX_LEVEL, sizes.length - 1);
                 what = "alloc " + sizes.length + " levels";
@@ -151,10 +184,10 @@ final class G3UTex {
                 for (int l = 0; l < st.level; l++) off += sizes[l];
                 int lw = Math.max(1, w >> st.level), lh = Math.max(1, h >> st.level);
                 if (sizes[st.level] > STREAM_BYTES) {
-                    int rows = Math.max(1, Math.min(lh - st.row, STREAM_BYTES / (lw * 4)));
+                    int rows = Math.max(1, Math.min(lh - st.row, STREAM_BYTES / (lw * bpp)));
                     java.nio.ByteBuffer b = data.duplicate();
-                    b.limit(off + (st.row + rows) * lw * 4).position(off + st.row * lw * 4);
-                    org.lwjgl.opengl.GL11.glTexSubImage2D(GL_TEXTURE_2D, st.level, 0, st.row, lw, rows, GL_RGBA, GL_UNSIGNED_BYTE, b);
+                    b.limit(off + (st.row + rows) * lw * bpp).position(off + st.row * lw * bpp);
+                    org.lwjgl.opengl.GL11.glTexSubImage2D(GL_TEXTURE_2D, st.level, 0, st.row, lw, rows, fmt, GL_UNSIGNED_BYTE, b);
                     what = "level " + st.level + " rows " + st.row + ".." + (st.row + rows);
                     st.row += rows;
                     if (st.row >= lh) { st.level++; st.row = 0; }
@@ -165,7 +198,7 @@ final class G3UTex {
                         int lw2 = Math.max(1, w >> st.level), lh2 = Math.max(1, h >> st.level);
                         java.nio.ByteBuffer b = data.duplicate();
                         b.limit(off + sizes[st.level]).position(off);
-                        org.lwjgl.opengl.GL11.glTexSubImage2D(GL_TEXTURE_2D, st.level, 0, 0, lw2, lh2, GL_RGBA, GL_UNSIGNED_BYTE, b);
+                        org.lwjgl.opengl.GL11.glTexSubImage2D(GL_TEXTURE_2D, st.level, 0, 0, lw2, lh2, fmt, GL_UNSIGNED_BYTE, b);
                         bytes += sizes[st.level];
                         off += sizes[st.level];
                         st.level++;
@@ -175,6 +208,7 @@ final class G3UTex {
                 if (st.level >= sizes.length) {
                     img.setId(st.id);
                     img.clearUpdateNeeded();
+                    OWN_NAMES.add(img);
                     STREAMS.remove(t);
                     what += " (done)";
                 }
@@ -200,7 +234,7 @@ final class G3UTex {
             cl[i * 4] = LIN[(v >> 16) & 255]; cl[i * 4 + 1] = LIN[(v >> 8) & 255]; cl[i * 4 + 2] = LIN[v & 255];
             cl[i * 4 + 3] = m.ocean != null ? (m.ocean[i] & 255) / 255f : 1f;
         }
-        s.color = tex(mipImage(cl, m.w, m.h, ColorSpace.sRGB, (f, k) -> k == 3 ? unorm(f) : srgb(f)), true);
+        s.color = tex(mipImage(cl, m.w, m.h, ColorSpace.sRGB, (f, k) -> k == 3 ? unorm(f) : srgb(f), 4), true);
         PlanetTex.Map sm = tx.mips[tx.mips.length - 1];
         double acc = 0, wsum = 0;
         for (int j = 0; j < sm.h; j++) {
@@ -228,6 +262,9 @@ final class G3UTex {
                 scale = Math.max(0.05f, (k + 1) / 256f);
             }
             s.slopeScale = scale;
+            // only Earth uses z (clouds) and w (city lights) (and x for its cloud tops); the other bodies' shader reads
+            // just the slopes, so their map is two-channel (half the memory; the shader reads the slopes as .xw)
+            final boolean four = m.ctop != null || m.cloud != null || m.night != null;
             float[] dl = new float[n * 4];
             for (int i = 0; i < n; i++) {
                 if (m.grad != null) {
@@ -242,7 +279,7 @@ final class G3UTex {
                 dl[i * 4 + 3] = m.night != null ? ((m.night[i] >> 16) & 255) / 255f : 0;
             }
             final boolean slopes = m.grad != null;
-            s.detail = tex(mipImage(dl, m.w, m.h, ColorSpace.Linear, (f, k) -> k < 2 && slopes ? compand(f) : unorm(f)), true);
+            s.detail = tex(mipImage(dl, m.w, m.h, ColorSpace.Linear, (f, k) -> k < 2 && slopes ? compand(f) : unorm(f), four ? 4 : 2), true);
         }
 
         Sphere.Rings rg = look.rings;
@@ -252,7 +289,7 @@ final class G3UTex {
                 float a = rg.a[i];
                 rf[i * 4] = lin(rg.r[i]) * a; rf[i * 4 + 1] = lin(rg.g[i]) * a; rf[i * 4 + 2] = lin(rg.b[i]) * a; rf[i * 4 + 3] = a;
             }
-            Texture2D t = tex(mipImage(rf, rg.n, 1, ColorSpace.sRGB, (f, k) -> k == 3 ? unorm(f) : srgb(f)), false);
+            Texture2D t = tex(mipImage(rf, rg.n, 1, ColorSpace.sRGB, (f, k) -> k == 3 ? unorm(f) : srgb(f), 4), false);
             t.setWrap(Texture.WrapMode.EdgeClamp);
             s.ring = t;
         }
@@ -274,10 +311,12 @@ final class G3UTex {
     private interface Enc { byte enc(float v, int channel); }
 
     /**
-     * RGBA8 image with a full mip chain built here (box filter on the float data, longitude wraps), so the GPU never
-     * has to generate mipmaps at upload time.
+     * RGBA8 (channels 4) or two-channel (channels 2: the first two of each texel) image with a full mip chain built here
+     * (box filter on the RGBA float data, longitude wraps), so the GPU never has to generate mipmaps at upload time.
+     * jME 3.10 has no plain RG8 format: the two-channel one is Luminance8Alpha8, stored as RG8 and sampled as
+     * (c0, c0, c0, c1).
      */
-    private static Image mipImage(float[] lvl, int w, int h, ColorSpace cs, Enc enc) {
+    private static Image mipImage(float[] lvl, int w, int h, ColorSpace cs, Enc enc, int channels) {
         java.util.ArrayList<float[]> levels = new java.util.ArrayList<>();
         java.util.ArrayList<int[]> dims = new java.util.ArrayList<>();
         levels.add(lvl); dims.add(new int[]{w, h});
@@ -297,16 +336,16 @@ final class G3UTex {
             levels.add(d); dims.add(new int[]{w, h});
             total += w * h;
         }
-        ByteBuffer buf = BufferUtils.createByteBuffer(total * 4);
+        ByteBuffer buf = BufferUtils.createByteBuffer(total * channels);
         int[] sizes = new int[levels.size()];
         for (int l = 0; l < levels.size(); l++) {
             float[] f = levels.get(l);
-            for (int i = 0; i < f.length; i++) buf.put(enc.enc(f[i], i & 3));
-            sizes[l] = f.length;
+            for (int i = 0; i < f.length; i++) if ((i & 3) < channels) buf.put(enc.enc(f[i], i & 3));
+            sizes[l] = f.length / 4 * channels;
         }
         buf.flip();
         int[] d0 = dims.get(0);
-        return new Image(Image.Format.RGBA8, d0[0], d0[1], buf, sizes, cs);
+        return new Image(channels == 2 ? Image.Format.Luminance8Alpha8 : Image.Format.RGBA8, d0[0], d0[1], buf, sizes, cs);
     }
 
     private static final float[] LIN = new float[256];

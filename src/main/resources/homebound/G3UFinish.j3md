@@ -3,16 +3,23 @@ MaterialDef G3UFinish {
         Int BoundDrawBuffer
         Int NumSamples
         Texture2D Texture
+        Texture2D BloomTex
+        Float BloomIntensity : 1.0
         Float Exposure : 1.0
         Float Vignette : 0.3
         Float Aberration : 0.0
         Float Saturation : 1.0
         Vector2 Extent
+        Float Time
+        Boolean Dither
     }
     Technique {
         VertexShader   GLSL150: Common/MatDefs/Post/Post.vert
         FragmentShader GLSL150: homebound/G3UFinish.frag
         WorldParameters { }
-        Defines { BOUND_DRAW_BUFFER: BoundDrawBuffer }
+        Defines {
+            BOUND_DRAW_BUFFER: BoundDrawBuffer
+            DITHER: Dither
+        }
     }
 }

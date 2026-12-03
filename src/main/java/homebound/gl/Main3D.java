@@ -94,7 +94,11 @@ public final class Main3D extends SimpleApplication {
         int[] win = initialWindowSize();
         s.setResolution(win[0], win[1]);
         s.setResizable(true);
-        s.setSamples(System.getProperty("hb.shots") != null ? 0 : 4); // MSAA back buffers read back black
+        // no MSAA on the window's back buffer: the 3D scene is drawn into the post chain's own single-sample buffers
+        // (FXAA smooths it) and only the full-screen post quad and the pixel-aligned UI reach the window, so 4x samples
+        // there bought nothing visible and cost ~160 MB+ of video memory at 3440x1440 (MSAA back buffers also read
+        // back black for screenshots). -Dhb.samples=4 restores it for comparison.
+        s.setSamples(Integer.getInteger("hb.samples", 0));
         s.setVSync(true);
         s.setGammaCorrection(true);
         // macOS tops out at GL 4.1 core; elsewhere GL 4.5, with an automatic retry on GL 3.2 for older GPUs (see handleError)
@@ -163,6 +167,7 @@ public final class Main3D extends SimpleApplication {
             game.world.ship.god = true;
         }
         setupDevScene();
+        if (GpuProf.ON) { gpuProf = new GpuProf(); gpuProf.install(this); }
         long secs = Long.getLong("homebound.demoSeconds", 0L);
         demoEnd = secs > 0 ? System.nanoTime() + secs * 1_000_000_000L : Long.MAX_VALUE;
         winStart = System.nanoTime();
@@ -199,7 +204,10 @@ public final class Main3D extends SimpleApplication {
 
         if (game.quitRequested || System.nanoTime() > demoEnd) stop();
         if (fpsLog) logFps(System.nanoTime() - t0);
+        if (gpuProf != null) { gpuProf.update(System.nanoTime() - t0); gpuProf.label = game.state + (cine != null ? " cine=" + cine : ""); }
     }
+
+    private GpuProf gpuProf;
 
     // ------------------------------------------------------------------ dev: scripted scenes + screenshots
     // -Dhb.scene=title|leg1|leg2|leg3|leg4|boss|boss2  (bot pilot, invulnerable; title = no bot)

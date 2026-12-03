@@ -56,19 +56,23 @@ void main() {
     vec2 w = vec2(g3uFbm(p * 0.0015 + m_Seed, 4), g3uFbm(p * 0.0015 + m_Seed + 5.2, 4));
     vec2 pw = p * 0.0023 + w * 1.7;
     float n1 = g3uFbm(pw, 6);
-    float n2 = g3uFbm(pw * 2.3 + 11.0, 5);
     float riverW = m_River.w * (0.8 + 0.5 * g3uFbm(vec2(ra * 0.002, m_Seed + 2.0), 2));
     float riv = exp(-pow((rc + 140.0 * w.x) / riverW, 2.0)) * smoothstep(1.3, 0.2, abs(ra) / 1100.0);
     float gas = smoothstep(-0.3, 0.75, n1 + 0.75 * riv - 0.25);
-    float dens = gas * (0.18 + riv);
-    float m1 = smoothstep(-0.45, 0.45, g3uFbm(p * 0.0011 + 23.0 + m_Seed, 3));
-    float m2 = smoothstep(-0.45, 0.45, g3uFbm(p * 0.0014 + 41.0 + m_Seed, 3));
-    vec3 nc = mix(mix(m_Neb0, m_Neb1, m1), mix(m_Neb2, m_Neb3, m1), m2);
-    float fil = pow(max(0.0, 1.0 - abs(n2)), 7.0) * gas * (0.4 + riv);
-    vec3 emis = nc * (dens * 0.85 + fil * 0.9);
-    // bright cores along the river
-    float core = exp(-pow(rc / (riverW * 0.45), 2.0)) * smoothstep(0.35, 0.9, g3uFbm(vec2(ra * 0.004, m_Seed + 7.0), 3) + 0.4);
-    emis += mix(nc, vec3(1.0), 0.35) * core * gas * 0.5;
+    // every emission term below is scaled by gas: where there is none (about half the sky), skip its 14 noise octaves
+    vec3 emis = vec3(0.0);
+    if (gas > 0.0) {
+        float n2 = g3uFbm(pw * 2.3 + 11.0, 5);
+        float dens = gas * (0.18 + riv);
+        float m1 = smoothstep(-0.45, 0.45, g3uFbm(p * 0.0011 + 23.0 + m_Seed, 3));
+        float m2 = smoothstep(-0.45, 0.45, g3uFbm(p * 0.0014 + 41.0 + m_Seed, 3));
+        vec3 nc = mix(mix(m_Neb0, m_Neb1, m1), mix(m_Neb2, m_Neb3, m1), m2);
+        float fil = pow(max(0.0, 1.0 - abs(n2)), 7.0) * gas * (0.4 + riv);
+        emis = nc * (dens * 0.85 + fil * 0.9);
+        // bright cores along the river
+        float core = exp(-pow(rc / (riverW * 0.45), 2.0)) * smoothstep(0.35, 0.9, g3uFbm(vec2(ra * 0.004, m_Seed + 7.0), 3) + 0.4);
+        emis += mix(nc, vec3(1.0), 0.35) * core * gas * 0.5;
+    }
     // absorbing dust lanes (also dim the Milky Way behind)
     float dl = smoothstep(0.05, 0.55, g3uFbm(pw * 1.4 + 31.0, 5)) * (0.4 + 0.6 * smoothstep(0.0, 0.5, riv + 0.2));
     col *= 1.0 - 0.6 * dl;

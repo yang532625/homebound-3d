@@ -5,11 +5,17 @@ MaterialDef G3UGrain {
         Texture2D Texture
         Float Grain : 0.02
         Float Time
+        Float SubPixelShift : 0.25
+        Float SpanMax : 8.0
+        Float ReduceMul : 0.125
     }
     Technique {
-        VertexShader   GLSL150: Common/MatDefs/Post/Post.vert
+        VertexShader   GLSL150: Common/MatDefs/Post/FXAA.vert
         FragmentShader GLSL150: homebound/G3UGrain.frag
-        WorldParameters { Resolution }
+        WorldParameters {
+            Resolution
+            ResolutionInverse
+        }
         Defines { BOUND_DRAW_BUFFER: BoundDrawBuffer }
     }
 }

@@ -106,7 +106,8 @@ final class G3UBody {
 
         mGlobe = new Material(am, "homebound/G3UPlanet.j3md");
         mGlobe.setTexture("ColorMap", tx.color);
-        boolean bump = look.bump > 0 && tx.detail != null && !look.earth;
+        // relief needs the two-channel slope map (Earth's four-channel map carries clouds and lights instead)
+        boolean bump = look.bump > 0 && tx.detail != null && tx.detail.getImage().getFormat() == com.jme3.texture.Image.Format.Luminance8Alpha8;
         if (tx.detail != null && (bump || look.earth)) mGlobe.setTexture("DetailMap", tx.detail);
         // the 3D detail map carries true slopes at 2K, so the 2D layer's exaggerated relief is toned down here
         float bumpK = id.equals("moon") ? 0.55f : 0.8f;

@@ -24,7 +24,7 @@ import java.util.Map;
 /** GPU universe: sky, nebula, stars, Sun, planets and moons, warp transitions, scene lighting and post FX. */
 public final class G3Universe {
     public final Node root = new Node("universe");
-    /** The main viewport's post chain (bloom in GlowMode.Objects, ACES tone map, FXAA, grain). See {@link #addHdrFilter}. */
+    /** The main viewport's post chain (bloom in GlowMode.Objects + ACES tone map, then FXAA + grain). See {@link #addHdrFilter}. */
     public FilterPostProcessor post;
 
     /** Direction toward the Sun in world space (the light travels along the negation). Shared with the 2D art. */
@@ -214,16 +214,8 @@ public final class G3Universe {
     /** Linear HDR sunlight colour used on the bodies (actors may match it). */
     public ColorRGBA sunColor() { return new ColorRGBA(sunColor.x, sunColor.y, sunColor.z, 1); }
 
-    /** Adds a filter that must run on the HDR image, before tone mapping / FXAA / grain. */
-    public void addHdrFilter(Filter f) {
-        post.removeFilter(postChain.finish);
-        post.removeFilter(postChain.fxaa);
-        post.removeFilter(postChain.grain);
-        post.addFilter(f);
-        post.addFilter(postChain.finish);
-        post.addFilter(postChain.fxaa);
-        post.addFilter(postChain.grain);
-    }
+    /** Adds a filter that must run on the HDR image, before bloom / tone mapping / FXAA / grain. */
+    public void addHdrFilter(Filter f) { postChain.addHdrFilter(f); }
 
     /** Called every frame after the simulation step. world is the visible world (attract or game). */
     public void sync(World world, float tpf) {
@@ -272,10 +264,20 @@ public final class G3Universe {
     private int warmPart;
 
     /**
+     * The bodies whose maps stay on the GPU: this level's waypoints (with Earth beside the Moon) and the next level's
+     * first one (endless mode: the previous, current and next two worlds of the tour). A 2K body costs 11 to 22 MB of
+     * video memory and all seventeen together ~165 MB, more than a small VRAM budget can spare, so the rest are
+     * released ({@link #evict}) and re-uploaded in the background when a level needs them again.
+     */
+    private final java.util.HashSet<String> keep = new java.util.HashSet<>();
+    private Bodies.Body keptFor;
+
+    /**
      * Brings bodies onto the GPU in the background of normal frames: at most one step per frame (create the rig, upload
      * one texture, or compile/upload one part), current level first, so a warp or a new level never hitches.
      */
     private void warmTick() {
+        evict();
         if (warming != null) {
             if (G3UTex.uploadStep(app.getRenderer(), warming.tex)) return;
             if (warmPart < warming.node.getQuantity()) {
@@ -290,7 +292,6 @@ public final class G3Universe {
         }
         String next = null;
         for (String id : warmFirst) if (!rigs.containsKey(id) && G3UTex.ready(id)) { next = id; break; }
-        if (next == null) for (Bodies.Body b : Bodies.all()) if (!rigs.containsKey(b.id) && G3UTex.ready(b.id)) { next = b.id; break; }
         if (next == null) return;
         long t0 = System.nanoTime();
         warming = new G3UBody(am, next);
@@ -301,6 +302,50 @@ public final class G3Universe {
     }
 
     private static final Vector3f PARK = new Vector3f(640, -9000, 360);
+
+    /**
+     * Frees the GPU maps of rigs outside {@link #keep} that are not on screen (still attached from last frame: shown,
+     * departing or borrowed by a cinematic). Runs before this frame attaches anything, at most one body per frame.
+     */
+    private void evict() {
+        if (world == null) return;
+        for (java.util.Iterator<Map.Entry<String, G3UBody>> it = rigs.entrySet().iterator(); it.hasNext(); ) {
+            Map.Entry<String, G3UBody> e = it.next();
+            G3UBody r = e.getValue();
+            if (keep.contains(e.getKey()) || r.node.getParent() != null) continue;
+            it.remove();
+            if (warming == r) warming = null;
+            arriveAt.remove(e.getKey());
+            G3UTex.release(app.getRenderer(), r.tex);
+            if (DEBUG) System.out.printf("G3U: [%d] released %s%n", G3UTex.up(), e.getKey());
+            return;
+        }
+    }
+
+    /** Endless mode: the kept window follows the tour (recomputed when the shown world changes). */
+    private void followTour(World w) {
+        Bodies.Body b = w.bg.body();
+        if (!w.level.endless || b == keptFor) return;
+        keptFor = b;
+        java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
+        int i = 0;
+        if (b != null) {
+            ids.add(b.id);
+            i = java.util.Arrays.asList(Levels.TOUR).indexOf(b.id);
+        }
+        for (int k = 1; k <= 2; k++) ids.add(Levels.TOUR[Math.floorMod(i + k, Levels.TOUR.length)]);
+        if (w.bg.previousBody() != null) ids.add(w.bg.previousBody().id);
+        if (ids.contains("moon")) ids.add("earth");
+        setKeep(ids);
+    }
+
+    private void setKeep(java.util.LinkedHashSet<String> ids) {
+        keep.clear();
+        keep.addAll(ids);
+        warmFirst.clear();
+        warmFirst.addAll(ids);
+        G3UTex.prioritize(warmFirst);
+    }
 
     // ------------------------------------------------------------------ dev hooks
     private final double playAt = Double.parseDouble(System.getProperty("g3u.playAt", "-1"));
@@ -340,6 +385,7 @@ public final class G3Universe {
         for (G3UBody r : rigs.values()) r.limbBloom = lb;
         if (world == null) { bodies.setCullHint(Spatial.CullHint.Always); return; }
         if (world != this.world) reset(world);
+        followTour(world);
         if (!world.ship.dead) { camX = world.ship.x - Art.W / 2.0; camY = world.ship.y - Art.H / 2.0; }
         Camera cam = app.getCamera();
         // the letterbox can change after the processors were reshaped (window resize / fullscreen): re-fit the
@@ -501,15 +547,17 @@ public final class G3Universe {
         int idx = 0;
         for (int i = 0; i < Background.PALETTES.length; i++) if (Background.PALETTES[i] == p) idx = i;
         sky.setPalette(p, idx * 977L + 41);
-        // this level's bodies go to the front of both the CPU build queue and the GPU warm-up
+        // this level's bodies go to the front of both the CPU build queue and the GPU warm-up, and only they (with the
+        // next level's first world, so the next level opens without an upload) stay on the GPU
+        keptFor = null;
+        if (w.level.endless) return; // followTour picks the window
         java.util.LinkedHashSet<String> ids = new java.util.LinkedHashSet<>();
         if (w.bg.body() != null) ids.add(w.bg.body().id);
-        int n = w.level.endless ? Levels.TOUR.length : w.level.waveCount();
-        for (int i = 0; i < n; i++) ids.add(w.level.endless ? Levels.TOUR[i] : w.level.bodyFor(i));
+        for (int i = 0; i < w.level.waveCount(); i++) ids.add(w.level.bodyFor(i));
+        int li = java.util.Arrays.asList(Levels.CAMPAIGN).indexOf(w.level);
+        if (li >= 0 && li + 1 < Levels.CAMPAIGN.length) ids.add(Levels.CAMPAIGN[li + 1].bodyFor(0));
         if (ids.contains("moon")) ids.add("earth");
-        warmFirst.clear();
-        warmFirst.addAll(ids);
-        G3UTex.prioritize(warmFirst);
+        setKeep(ids);
     }
 
     private boolean codex() {
