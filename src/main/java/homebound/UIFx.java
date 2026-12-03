@@ -26,6 +26,8 @@ public final class UIFx {
     /** SPRITE: the premultiplied image to show (uploaded once per image by the front end). */
     public static final java.awt.image.BufferedImage[] image = new java.awt.image.BufferedImage[MAX];
     public static int count;
+    /** Device px of logical (0, 0) on the overlay canvas (the canvas spans the window; the play frame sits inside it). */
+    public static double devOx, devOy;
 
     /**
      * Screen-transition counter: bump it when the UI changes screen, and the front end cross-fades the

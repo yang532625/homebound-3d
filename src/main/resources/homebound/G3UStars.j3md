@@ -3,6 +3,8 @@ MaterialDef G3UStars {
         Int BoundDrawBuffer
         Vector2 Offset
         Vector2 Wrap
+        Vector2 Extent
+        Vector2 Tile
         Float Flow
         Float Streak
         Float Warp

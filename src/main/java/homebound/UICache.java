@@ -81,7 +81,7 @@ public final class UICache {
             double sx = tx.getScaleX(), base = UIText.baseScale();
             double k = sx / l.scale;
             double dx = sx * x + tx.getTranslateX() + l.ox * k, dy = sx * y + tx.getTranslateY() + l.oy * k;
-            if (UIFx.sprite(l.img, dx / base, dy / base, l.img.getWidth() * k / base, l.img.getHeight() * k / base, ac.getAlpha())) return;
+            if (UIFx.sprite(l.img, (dx - UIFx.devOx) / base, (dy - UIFx.devOy) / base, l.img.getWidth() * k / base, l.img.getHeight() * k / base, ac.getAlpha())) return;
         }
         draw(g, l, x, y);
     }

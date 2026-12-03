@@ -102,6 +102,17 @@ public final class World {
         wave = idx;
         arriveAt(level.bodyFor(idx), idx == 0);
         entries = level.entries(idx);
+        // a bigger screen gets proportionally more rocks (by the square root of the field area, arriving over the same
+        // time window), so it feels as full as 16:9; aliens home in on the ship and keep their counts
+        double fill = Math.sqrt(Field.area());
+        if (fill > 1.01) {
+            for (int i = 0; i < entries.size(); i++) {
+                Levels.Entry e = entries.get(i);
+                if (!e.type.equals("rock") || e.count <= 0) continue;
+                int n = (int) Math.round(e.count * fill);
+                entries.set(i, new Levels.Entry(e.type, n, e.size, e.kind, e.at, e.interval * e.count / n));
+            }
+        }
         spawnT = 0;
         phase = Phase.INTRO;
         phaseT = 0;
@@ -159,9 +170,10 @@ public final class World {
 
     public void spawnRock(int size, int kind, double hpMul, double spdMul) {
         double[] p = edgePoint();
-        double tx = Art.rand(260, Art.W - 260), ty = Art.rand(180, Art.H - 180);
+        double tx = Art.rand(Field.x0() + 260, Field.x1() - 260), ty = Art.rand(Field.y0() + 180, Field.y1() - 180);
         double a = Math.atan2(ty - p[1], tx - p[0]);
-        double sp = (size == 3 ? Art.rand(38, 70) : size == 2 ? Art.rand(60, 100) : Art.rand(90, 140)) * spdMul;
+        // (rocks cross a bigger screen a little faster, so they still reach the action in about the same time)
+        double sp = (size == 3 ? Art.rand(38, 70) : size == 2 ? Art.rand(60, 100) : Art.rand(90, 140)) * spdMul * Math.sqrt(Field.reach());
         addRock(new Asteroid(size, kind, p[0], p[1], Math.cos(a) * sp, Math.sin(a) * sp, hpMul));
     }
 
@@ -172,10 +184,10 @@ public final class World {
             int side = Art.RNG.nextInt(4);
             double x, y;
             switch (side) {
-                case 0 -> { x = Art.rand(0, Art.W); y = -60; }
-                case 1 -> { x = Art.W + 60; y = Art.rand(0, Art.H); }
-                case 2 -> { x = Art.rand(0, Art.W); y = Art.H + 60; }
-                default -> { x = -60; y = Art.rand(0, Art.H); }
+                case 0 -> { x = Art.rand(Field.x0(), Field.x1()); y = Field.y0() - 60; }
+                case 1 -> { x = Field.x1() + 60; y = Art.rand(Field.y0(), Field.y1()); }
+                case 2 -> { x = Art.rand(Field.x0(), Field.x1()); y = Field.y1() + 60; }
+                default -> { x = Field.x0() - 60; y = Art.rand(Field.y0(), Field.y1()); }
             }
             best = new double[]{x, y};
             if (ship == null || Math.hypot(x - ship.x, y - ship.y) > 420) break;
@@ -224,7 +236,7 @@ public final class World {
             if (d < bd * 1.6) { bd = d / 1.6; best = e; } // ships are prioritised over rocks
         }
         for (Asteroid a : rocks) {
-            if (a.dead || a.x < 0 || a.x > Art.W || a.y < 0 || a.y > Art.H) continue;
+            if (a.dead || a.x < Field.x0() || a.x > Field.x1() || a.y < Field.y0() || a.y > Field.y1()) continue;
             double d = (a.x - x) * (a.x - x) + (a.y - y) * (a.y - y);
             if (d < bd) { bd = d; best = a; }
         }

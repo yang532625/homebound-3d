@@ -35,6 +35,8 @@ public final class Hud {
 
     /** Base opacity of this frame's HUD (the composite alpha draw() was called with). */
     private double ba = 1;
+    /** This frame's outward HUD shift (logical px, {@link ViewExtent#hudX} / {@link ViewExtent#hudY}). */
+    private double hx, hy;
 
     public void draw(Graphics2D g, World w, double t) {
         Composite oc = g.getComposite();
@@ -62,28 +64,40 @@ public final class Hud {
             if (w.boss != null) UIFx.glow(w.boss.x, w.boss.y, 520, FLASH_TINT, f * 0.55);
         }
 
+        // wide / tall screens: the corner readouts sit at the real screen edges, outside the 16:9 play frame
+        hx = ViewExtent.hudX();
+        hy = ViewExtent.hudY();
         // soft scrims so HUD text stays legible over bright nebula and passing rocks
-        UIKit.vgrad(g, 0, 0, Art.W, 120, Art.INK, 0.55 * ba, Art.INK, 0);
-        UIKit.vgrad(g, Art.W - 520, Art.H - 110, 520, 110, Art.INK, 0, Art.INK, 0.45 * ba);
+        UIKit.vgrad(g, 0, -hy, Art.W, 120, Art.INK, 0.55 * ba, Art.INK, 0);
+        UIKit.vgrad(g, Art.W - 520 + hx, Art.H - 110 + hy, 520, 110, Art.INK, 0, Art.INK, 0.45 * ba);
 
         double e = Art.easeOutCubic(shown);
         Art.alpha(g, e * ba);
         AffineTransform at = g.getTransform();
-        g.translate(0, -(1 - e) * 10);
+        g.translate(-hx, -hy - (1 - e) * 10);
         drawHull(g, s, t);
         drawWeapon(g, s, t);
+        g.translate(2 * hx, 0);
         drawScore(g, w, t);
+        g.translate(-hx, 0);
         drawProgress(g, w, t);
         g.setTransform(at);
         g.setComposite(oc);
-        if (w.boss != null && !w.boss.dead) drawBossBar(g, w.boss, t);
+        if (w.boss != null && !w.boss.dead) {
+            g.translate(0, -hy); // the bar stays with the top HUD, above the crown, on tall screens
+            drawBossBar(g, w.boss, t);
+            g.setTransform(at);
+        }
         // behind a modal screen (ba < 0.5) only the core readouts stay
         if (ba >= 0.5) {
             drawBanner(g, w);
             Art.alpha(g, e * ba);
+            g.translate(hx, hy);
             drawHome(g, w, t);
             g.setComposite(oc);
+            g.translate(-2 * hx, 0);
             drawScanCard(g, w, t);
+            g.setTransform(at);
         }
 
         if (w.whiteFlash > 0 && !UIFx.enabled) {
@@ -312,7 +326,7 @@ public final class Hud {
         double bw = 520, x = (Art.W - bw) / 2, y = 96;
         // fade back when the crown rises under the bar, so its body and shots stay visible
         Composite oc0 = g.getComposite();
-        Art.alpha(g, (b.y - b.r < 116 ? 0.35 : 1) * ba);
+        Art.alpha(g, (b.y - b.r < 116 - hy ? 0.35 : 1) * ba);
         g.setFont(Art.font(Font.BOLD, 12f, 0.5f));
         Art.glowText(g, Boss.NAME, Art.W / 2.0, y - 11, 0, Art.PAPER, b.coreColor(), 3);
         double ghost = Art.clamp(b.displayHp / b.maxHp, 0, 1), frac = Art.clamp(b.hp / b.maxHp, 0, 1);
@@ -388,8 +402,9 @@ public final class Hud {
         if (b == null || st < 0 || st > dur) return;
         double in = Art.easeOutCubic(Math.min(1, st / 0.45)), out = st > dur - 0.5 ? (dur - st) / 0.5 : 1;
         // ghost the card whenever the ship or enemy fire is underneath, so it never hides a threat
-        boolean busy = w.ship.x < 440 && w.ship.y > Art.H - 300;
-        for (Bullet eb : w.ebullets) if (eb.x < 420 && eb.y > Art.H - 290) { busy = true; break; }
+        // (the card is drawn shifted by (-hx, +hy) on wide or tall screens, so its footprint on the field shrinks)
+        boolean busy = w.ship.x < 440 - hx && w.ship.y > Art.H - 300 + hy;
+        for (Bullet eb : w.ebullets) if (eb.x < 420 - hx && eb.y > Art.H - 290 + hy) { busy = true; break; }
         long now = System.nanoTime();
         double fdt = lastFade == 0 ? 0 : Math.min(0.1, (now - lastFade) / 1e9);
         lastFade = now;

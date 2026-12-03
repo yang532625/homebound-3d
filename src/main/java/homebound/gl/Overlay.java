@@ -49,7 +49,8 @@ import java.util.function.Consumer;
  * fades out on top for a quarter second, so every screen animates out as well as in.
  */
 final class Overlay {
-    private static final float MAX_W = 1920f;
+    private static final float MAX_W = 2560f;   // 1440p-class frames (21:9 3440x1440) stay sharp
+    private static final float MAX_CW = 5120f;  // canvas width cap (32:9 5120x1440 still 1:1)
     private static final float XFADE = 0.24f;
     private final Node gui;
     private final AssetManager assets;
@@ -106,12 +107,17 @@ final class Overlay {
         UIFx.enabled = true;
     }
 
-    /** Redraws the overlay. painter receives a Graphics2D already scaled to logical 1280x720 space. */
+    /**
+     * Redraws the overlay. painter receives a Graphics2D in logical 1280x720 play-frame space; on a wider or taller
+     * window it may also paint outside [0,1280]x[0,720] (the HUD does, see {@link homebound.ViewExtent#hudX}).
+     */
     void paint(int winW, int winH, Rect r, Consumer<Graphics2D> painter, float tpf) {
         // the UI is drawn at window resolution up to 1920 px wide (CPU cost and upload stay bounded at 4K),
         // then scaled to the window on the GPU
-        float k = Math.min(1f, MAX_W / r.w);
-        int cw = Math.max(1, Math.round(r.w * k)), ch = Math.max(1, Math.round(r.h * k));
+        // the canvas spans the whole window (the HUD reaches the screen edges on wide and tall monitors); the 16:9
+        // play frame sits inside it at (fx0, fy0), the logical origin of everything painted
+        float k = Math.min(1f, Math.min(MAX_W / r.w, MAX_CW / winW));
+        int cw = Math.max(1, Math.round(winW * k)), ch = Math.max(1, Math.round(winH * k));
         if (cw != w || ch != h) rebuild(cw, ch);
         if (UIFx.epoch != epoch) {
             boolean first = epoch == Integer.MIN_VALUE;
@@ -119,14 +125,19 @@ final class Overlay {
             if (!first) { ghostIdx = cur; ghost = 1f; }
         }
         long p0 = System.nanoTime();
-        UIText.setBaseScale(w / (double) Art.W);
+        double fs = r.w * k / Art.W;                       // canvas px per logical px
+        int fx0 = Math.round(r.x * k), fy0 = Math.round(r.y * k);
+        UIText.setBaseScale(fs);
+        UIFx.devOx = fx0;
+        UIFx.devOy = fy0;
         UIFx.begin();
         Graphics2D g = canvas.createGraphics();
         g.setComposite(AlphaComposite.Clear);
         g.fillRect(0, 0, w, h);
         g.setComposite(AlphaComposite.SrcOver);
-        g.scale(w / (double) Art.W, h / (double) Art.H);
-        g.clipRect(0, 0, Art.W, Art.H);
+        g.translate(fx0, fy0);
+        g.scale(fs, fs);
+        g.clipRect((int) Math.floor(-fx0 / fs), (int) Math.floor(-fy0 / fs), (int) Math.ceil(w / fs) + 2, (int) Math.ceil(h / fs) + 2);
         long p1 = System.nanoTime();
         painter.accept(g);
         g.dispose();
@@ -136,29 +147,29 @@ final class Overlay {
         int rows = upload(layers[cur]);
         long p3 = System.nanoTime();
 
-        float sx = r.w / w, sy = r.h / h;
-        boolean scaled = Math.abs(r.w - w) > 0.5f;
+        float sx = winW / (float) w, sy = winH / (float) h;
+        boolean scaled = Math.abs(winW - w) > 0.5f;
         for (int i = 0; i < layers.length; i++) {
             Layer L = layers[i];
             boolean on = i == cur || (i == ghostIdx && ghost > 0);
             L.quad.setCullHint(on ? Spatial.CullHint.Inherit : Spatial.CullHint.Always);
             L.tex.setMagFilter(scaled ? Texture.MagFilter.Bilinear : Texture.MagFilter.Nearest);
             if (i == cur) {
-                L.quad.setLocalTranslation(r.x, winH - r.y - r.h, 0);
+                L.quad.setLocalTranslation(0, 0, 0);
                 L.quad.setLocalScale(sx, sy, 1);
                 L.mat.setColor("Color", L.tint.set(1, 1, 1, 1));
             } else if (on) {
                 // the previous screen lifts away: fades, and grows a touch about the centre
                 float e = 1 - ghost;
                 float grow = 1 + 0.025f * e * e;
-                L.quad.setLocalTranslation(r.x - r.w * (grow - 1) / 2, winH - r.y - r.h - r.h * (grow - 1) / 2, 0.5f);
+                L.quad.setLocalTranslation(-winW * (grow - 1) / 2, -winH * (grow - 1) / 2, 0.5f);
                 L.quad.setLocalScale(sx * grow, sy * grow, 1);
                 float f = ghost * ghost;
                 L.mat.setColor("Color", L.tint.set(f, f, f, f));
             }
         }
         if (ghost > 0) ghost = Math.max(0, ghost - Math.min(0.05f, tpf) / XFADE);
-        fx(winH, r);
+        fx(winW, winH, r);
         cursor(winH, r);
         prof(p1 - p0, p2 - p1, p3 - p2, rows);
     }
@@ -305,7 +316,7 @@ final class Overlay {
 
     private static float lin(int c) { return (float) Math.pow((c & 255) / 255.0, 2.2); }
 
-    private void fx(int winH, Rect r) {
+    private void fx(int winW, int winH, Rect r) {
         if (mAlpha == null) {
             mAlpha = mat(null, RenderState.BlendMode.Alpha);
             mAdd = mat(null, RenderState.BlendMode.Additive);
@@ -354,8 +365,20 @@ final class Overlay {
             g.getMesh().getBuffer(VertexBuffer.Type.Color).setUpdateNeeded();
             double lx = UIFx.x[i], ly = UIFx.y[i], lw = UIFx.w[i], lh = UIFx.h[i];
             float z = UIFx.layer[i] == UIFx.OVER ? 1f + 0.001f * (++over) : -1f + 0.001f * (++under);
-            g.setLocalTranslation((float) (r.x + lx * s), (float) (winH - r.y - (ly + lh) * s), z);
-            g.setLocalScale((float) (lw * s), (float) (lh * s), 1);
+            // window px. A surface whose edges sit exactly on frame edges is a screen surface (dims, fades, vignettes,
+            // flashes, scrims, cinematic bars): each such edge is pushed out to the window edge behind it, while its inner
+            // edges stay where the frame puts them, so a scrim still sits behind the text it backs. A surface that merely
+            // reaches past the frame (a big glow) keeps its exact size and place.
+            float px0 = (float) (r.x + lx * s), px1 = (float) (r.x + (lx + lw) * s);
+            float py0 = (float) (winH - r.y - (ly + lh) * s), py1 = (float) (winH - r.y - ly * s);
+            boolean onL = Math.abs(lx) < 0.5, onR = Math.abs(lx + lw - Art.W) < 0.5;
+            boolean onT = Math.abs(ly) < 0.5, onB = Math.abs(ly + lh - Art.H) < 0.5;
+            if (onL) px0 = 0;
+            if (onR) px1 = winW;
+            if (onT) py1 = winH;
+            if (onB) py0 = 0;
+            g.setLocalTranslation(px0, py0, z);
+            g.setLocalScale(px1 - px0, py1 - py0, 1);
             if (g.getParent() == null) gui.attachChild(g);
         }
         for (int i = n; i < pool.size(); i++) pool.get(i).removeFromParent();
@@ -509,7 +532,8 @@ final class Overlay {
         static Rect fit(int winW, int winH) {
             float s = Math.min(winW / (float) Art.W, winH / (float) Art.H);
             float w = Art.W * s, h = Art.H * s;
-            return new Rect((winW - w) / 2, (winH - h) / 2, w, h);
+            // whole-pixel origin, so the Java2D canvas and the GPU quads, sprites and cursor line up exactly
+            return new Rect(Math.round((winW - w) / 2), Math.round((winH - h) / 2), w, h);
         }
     }
 }

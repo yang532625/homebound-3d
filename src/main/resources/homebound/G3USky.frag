@@ -3,7 +3,7 @@
 // Deep-space backdrop in logical screen space (1280x720): palette gradient, a Milky Way band with dust lanes and
 // unresolved star clouds, and a domain-warped emission nebula in the leg's palette with absorbing dust.
 uniform vec3 m_Top, m_Bottom, m_Neb0, m_Neb1, m_Neb2, m_Neb3, m_Accent;
-uniform vec2 m_Offset, m_BandOffset;
+uniform vec2 m_Offset, m_BandOffset, m_Extent;
 uniform vec4 m_River, m_Band;
 uniform float m_Seed, m_Warp, m_Zoom, m_Intensity;
 varying vec2 vUv;
@@ -20,10 +20,12 @@ float microStars(vec2 p, float density) {
 }
 
 void main() {
-    vec2 sp = vec2(vUv.x * 1280.0, (1.0 - vUv.y) * 720.0);
+    // logical screen point: the play frame is 1280x720, the window may show more around it (ViewExtent)
+    vec2 ext = max(m_Extent, vec2(1.0));
+    vec2 sp = vec2(640.0 + (vUv.x - 0.5) * 1280.0 * ext.x, 360.0 + (0.5 - vUv.y) * 720.0 * ext.y);
     vec2 c = vec2(640.0, 360.0);
     vec2 q = c + (sp - c) / (1.0 + m_Zoom);
-    vec3 col = mix(m_Top, m_Bottom, sp.y / 720.0);
+    vec3 col = mix(m_Top, m_Bottom, clamp(sp.y / 720.0, 0.0, 1.0));
 
     // ---------------------------------------------------------------- Milky Way
     vec2 bp = q + m_BandOffset;

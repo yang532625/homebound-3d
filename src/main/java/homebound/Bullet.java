@@ -17,14 +17,14 @@ public final class Bullet extends Entity {
                                 Color c, double size) {
         Bullet b = new Bullet();
         b.x = x; b.y = y; b.vx = vx; b.vy = vy; b.dmg = dmg; b.pierce = pierce; b.bounce = bounce;
-        b.color = c; b.size = size; b.r = size + 1; b.life = 1.6;
+        b.color = c; b.size = size; b.r = size + 1; b.life = 1.6 * Field.reach(); // reaches the screen edges on any monitor
         return b;
     }
 
     public static Bullet missile(double x, double y, double vx, double vy, double dmg) {
         Bullet b = player(x, y, vx, vy, dmg, 0, 0, Art.CYAN, 3.5);
         b.missile = true;
-        b.life = 3.0;
+        b.life = 3.0 * Field.reach();
         b.r = 6;
         return b;
     }
@@ -45,7 +45,7 @@ public final class Bullet extends Entity {
         life -= dt;
         if (life <= 0) { dead = true; return; }
         if (missile) {
-            Target t = w.nearestHostile(x, y, 700);
+            Target t = w.nearestHostile(x, y, 700 * Math.sqrt(Field.reach()));
             double sp = Math.min(760, Math.hypot(vx, vy) + 900 * dt);
             double cur = Math.atan2(vy, vx);
             if (t != null) {
@@ -63,12 +63,12 @@ public final class Bullet extends Entity {
         x += vx * dt;
         y += vy * dt;
         double m = enemy ? 30 : 4;
-        boolean outX = x < -m || x > Art.W + m, outY = y < -m || y > Art.H + m;
+        boolean outX = x < Field.x0() - m || x > Field.x1() + m, outY = y < Field.y0() - m || y > Field.y1() + m;
         if (outX || outY) {
             if (!enemy && bounce > 0) {
                 bounce--;
-                if (outX) { vx = -vx; x = Art.clamp(x, 0, Art.W); }
-                if (outY) { vy = -vy; y = Art.clamp(y, 0, Art.H); }
+                if (outX) { vx = -vx; x = Art.clamp(x, Field.x0(), Field.x1()); }
+                if (outY) { vy = -vy; y = Art.clamp(y, Field.y0(), Field.y1()); }
                 w.fx.burst(Particles.SPARK, x, y, 4, 60, 180, 0.15, 0.3, 1.4, color, 4);
                 lastHit = null;
             } else {

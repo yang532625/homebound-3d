@@ -599,7 +599,8 @@ public final class G3Actors {
         if (aim) {
             double p = 0.5 + 0.5 * Math.sin(l.t * 40);
             over.h = 0;
-            over.seg(G3ABatch.BEAM, l.x + shX, l.y + shY, l.x + shX + ca * 1500, l.y + shY + sa * 1500, 2 + c * 3, 4,
+            double beam = Math.hypot(Field.w(), Field.h()); // the warning beam crosses the whole screen
+            over.seg(G3ABatch.BEAM, l.x + shX, l.y + shY, l.x + shX + ca * beam, l.y + shY + sa * beam, 2 + c * 3, 4,
                     RED[0], RED[1], RED[2], (float) (0.35 + 0.65 * c * (0.6 + 0.4 * p)), 2 + c * 3, 0.5 + c * 1.0, l.t * 120);
         }
         double jitter = aim ? rand(-1.2, 1.2) : 0;

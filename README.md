@@ -18,18 +18,20 @@ Built by **Yang Torres Aguilera** for **CGS 1060: "Make a game with Java and a L
 
 Click the button for your computer above, or pick a file below (all versions: **[Releases](../../releases/latest)**). Use these buttons, not GitHub's green *Code* button: that one downloads the source code, not the game. The Windows and macOS downloads include Java: you don't need to install anything.
 
-**Where did it go?** Your browser saves the file in its download folder (usually *Downloads*). In Chrome, click the download icon at the top right of the window and choose **Show in folder**. Each file is about 110 MB, so give it a moment.
+**Where did it go?** Your browser saves the file in its download folder (usually *Downloads*). In Chrome, click the download icon at the top right of the window and choose **Show in folder**. The Windows and macOS files are about 110 MB and the Java one about 85 MB, so give them a moment.
 
 | Computer | File | How to start |
 |---|---|---|
-| **Windows 10/11** (64-bit) | [HOMEBOUND-3D-Windows.zip](https://github.com/yang532625/homebound-3d/releases/latest/download/HOMEBOUND-3D-Windows.zip) | Unzip it, open the `HOMEBOUND` folder and double-click `HOMEBOUND.exe`. |
+| **Windows 10/11** (64-bit) | [HOMEBOUND-3D-Windows.zip](https://github.com/yang532625/homebound-3d/releases/latest/download/HOMEBOUND-3D-Windows.zip) | Right-click the zip, choose **Extract All**, then open the extracted `HOMEBOUND` folder and double-click `HOMEBOUND.exe`. Don't run it from inside the zip. |
 | **macOS** (Apple Silicon: M1, M2, M3, M4) | [HOMEBOUND-3D-macOS.zip](https://github.com/yang532625/homebound-3d/releases/latest/download/HOMEBOUND-3D-macOS.zip) | Unzip it, move `HOMEBOUND.app` to Applications and double-click it. The first time, see the note below. |
 | **Intel Mac, Linux, other** | [HOMEBOUND-3D-Java.zip](https://github.com/yang532625/homebound-3d/releases/latest/download/HOMEBOUND-3D-Java.zip) | Install [Java 17 or newer](https://adoptium.net/), unzip it, then run `java -jar Homebound3D.jar` in that folder. |
 
 **First launch warnings.** The game is not signed with a paid developer certificate, so your system warns you the first time:
 
-- **Windows:** if SmartScreen says *"Windows protected your PC"*, click **More info** and then **Run anyway**.
+- **Windows:** if SmartScreen says *"Windows protected your PC"*, click **More info** and then **Run anyway**. If *Smart App Control* blocks it with no *Run anyway* option, use the Java version instead (install Java 17+, then `java -jar Homebound3D.jar`).
 - **macOS:** the first double-click shows *"Apple could not verify HOMEBOUND..."*. Click **Done**, open **System Settings → Privacy & Security**, scroll down and click **Open Anyway** next to HOMEBOUND, then confirm with your Mac password. After that it opens normally.
+
+**Any screen:** the game detects your screen and uses all of it. It opens fullscreen (F11 switches to a window), and on any monitor shape (16:9, ultrawide 21:9 and 32:9, 16:10, 4:3) the play area fills the whole screen: asteroids and aliens come in from the real edges of your monitor, and the HUD sits in its corners.
 
 **Requirements:** a GPU with OpenGL 3.2 or newer (almost any computer from 2012 on). On laptops with two GPUs, set the game to use the high-performance GPU (Windows: Settings → System → Display → Graphics).
 
@@ -98,7 +100,7 @@ Data are rounded public values from NASA and JPL.
 | Choose upgrade | Click a card, press 1 / 2 / 3, or A / D then Enter |
 | Advance dialogue | Click or Enter (Esc twice skips) |
 | Pause (shows loadout and scan data) | P or Esc. The game also pauses itself if the window loses focus. |
-| Mute / Fullscreen | M / F11 |
+| Mute / Fullscreen ↔ window | M / F11 |
 
 **The title menu is a target.** Click a menu button and your ship locks on and shoots it: each hit charges the button, and a full charge activates it. Enter also works.
 

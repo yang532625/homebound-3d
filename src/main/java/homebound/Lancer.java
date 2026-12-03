@@ -87,7 +87,7 @@ public final class Lancer extends Enemy {
         y += vy * dt;
         boolean wasEntered = entered;
         keepInside(20);
-        if (wasEntered && state == DASH && (x <= 20 || x >= Art.W - 20 || y <= 20 || y >= Art.H - 20)) {
+        if (wasEntered && state == DASH && (x <= Field.x0() + 20 || x >= Field.x1() - 20 || y <= Field.y0() + 20 || y >= Field.y1() - 20)) {
             state = RECOVER; stateT = 0.7;
             w.fx.burst(Particles.SPARK, x, y, 10, 80, 260, 0.2, 0.4, 1.6, Art.ORANGE, 4);
         }
@@ -99,13 +99,14 @@ public final class Lancer extends Enemy {
             double p = 0.5 + 0.5 * Math.sin(t * 40);
             double c = 1 - stateT / 0.8;
             Stroke os = g.getStroke();
-            // soft wide warning band under a dashed bright core
+            // soft wide warning band under a dashed bright core, long enough to cross the whole screen
+            double beam = Math.hypot(Field.w(), Field.h());
             g.setColor(Art.alpha(Art.RED, 0.08 + 0.12 * c));
             g.setStroke(new BasicStroke((float) (4 + c * 6), BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER));
-            g.draw(new Line2D.Double(x, y, x + Math.cos(dir) * 1500, y + Math.sin(dir) * 1500));
+            g.draw(new Line2D.Double(x, y, x + Math.cos(dir) * beam, y + Math.sin(dir) * beam));
             g.setColor(Art.alpha(Art.RED, 0.3 + 0.5 * c * p));
             g.setStroke(new BasicStroke((float) (1 + c * 2), BasicStroke.CAP_BUTT, BasicStroke.JOIN_MITER, 10f, new float[]{14f, 10f}, (float) (t * 120)));
-            g.draw(new Line2D.Double(x, y, x + Math.cos(dir) * 1500, y + Math.sin(dir) * 1500));
+            g.draw(new Line2D.Double(x, y, x + Math.cos(dir) * beam, y + Math.sin(dir) * beam));
             g.setStroke(os);
         }
         double jitter = state == AIM ? Art.rand(-1.2, 1.2) : 0;

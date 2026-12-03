@@ -32,9 +32,13 @@ final class Stage {
         app.getViewPort().setBackgroundColor(com.jme3.math.ColorRGBA.Black);
     }
 
-    /** Letterboxed viewport plus the pose currently on screen (the director moves it in sync()). */
+    /**
+     * The 3D view fills the whole window; the 16:9 play frame r sits centred in it. Wider or taller windows see more
+     * of space around the frame (see {@link homebound.ViewExtent}), then the pose currently on screen is applied.
+     */
     void layout(int winW, int winH, Overlay.Rect r) {
-        cam.setViewPort(r.x() / winW, (r.x() + r.w()) / winW, (winH - r.y() - r.h()) / winH, (winH - r.y()) / winH);
+        cam.setViewPort(0f, 1f, 0f, 1f);
+        homebound.ViewExtent.set(winW / Math.max(1f, r.w()), winH / Math.max(1f, r.h()));
         shown.apply(cam);
     }
 

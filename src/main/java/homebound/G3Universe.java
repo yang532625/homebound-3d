@@ -349,7 +349,15 @@ public final class G3Universe {
             if (lastViewport != null && post.isInitialized()) post.reshape(app.getViewPort(), cam.getWidth(), cam.getHeight());
             lastViewport = vpKey;
         }
-        float pxScale = cam.getHeight() * (cam.getViewPortTop() - cam.getViewPortBottom()) / Art.H;
+        // device px per logical px, measured on the 16:9 play frame (the view may extend around it: ViewExtent)
+        float pxScale = cam.getHeight() * (cam.getViewPortTop() - cam.getViewPortBottom()) / ViewExtent.y / Art.H;
+        // the screen-space Sun flare quad covers the whole view: stretch it about the frame centre
+        // (8% oversize: the quad lies a little below the plane and the camera breathes / shakes, so it must not
+        // end short of the screen edge; Extent grows with it, so the flare maps to the same logical points)
+        float fxk = ViewExtent.x * 1.08f, fyk = ViewExtent.y * 1.08f;
+        flare.setLocalTranslation(640f * (1f - fxk), 0f, 360f * (1f - fyk));
+        flare.setLocalScale(fxk, 1f, fyk);
+        flareMat.setVector2("Extent", new Vector2f(fxk, fyk));
         Background bg = world.bg;
         double swap = bg.swapProgress();
         if (DEBUG && swap < 1 && (int) (time * 10) != dbgTick) { dbgTick = (int) (time * 10); System.out.printf("WARP t=%.2f bgTime=%.2f swap=%.3f%n", time, bg.time(), swap); }

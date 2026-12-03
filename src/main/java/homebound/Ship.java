@@ -87,10 +87,11 @@ public final class Ship extends Entity {
 
         x += vx * dt;
         y += vy * dt;
-        if (x < r) { x = r; vx = Math.abs(vx) * 0.4; }
-        if (x > Art.W - r) { x = Art.W - r; vx = -Math.abs(vx) * 0.4; }
-        if (y < r) { y = r; vy = Math.abs(vy) * 0.4; }
-        if (y > Art.H - r) { y = Art.H - r; vy = -Math.abs(vy) * 0.4; }
+        double fx0 = Field.x0(), fx1 = Field.x1(), fy0 = Field.y0(), fy1 = Field.y1();
+        if (x < fx0 + r) { x = fx0 + r; vx = Math.abs(vx) * 0.4; }
+        if (x > fx1 - r) { x = fx1 - r; vx = -Math.abs(vx) * 0.4; }
+        if (y < fy0 + r) { y = fy0 + r; vy = Math.abs(vy) * 0.4; }
+        if (y > fy1 - r) { y = fy1 - r; vy = -Math.abs(vy) * 0.4; }
 
         double target = Math.atan2(c.aimY() - y, c.aimX() - x);
         angle = Art.angleApproach(angle, target, dt * 24);

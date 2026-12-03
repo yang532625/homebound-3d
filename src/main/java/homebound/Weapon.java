@@ -63,7 +63,7 @@ public final class Weapon {
             double px = nx - sa * offsets[i], py = ny + ca * offsets[i];
             Bullet b = Bullet.player(px, py, Math.cos(ang) * spd + s.vx * 0.25, Math.sin(ang) * spd + s.vy * 0.25,
                     dmgMul, pierce, bounce, c, size);
-            if (power >= 4) b.life = 1.0; // dense patterns: shorter reach keeps the screen readable
+            if (power >= 4) b.life = 1.0 * Field.reach(); // dense patterns: shorter reach keeps the screen readable
             w.addPBullet(b);
         }
         // visual muzzle sits just past the 3D nose tip; bullets still spawn at 27 px (gameplay unchanged)

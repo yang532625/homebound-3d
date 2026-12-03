@@ -37,7 +37,13 @@ final class CinePose {
     private static final Quaternion Q = new Quaternion();
 
     void apply(Camera cam) {
+        // the pose frames the 16:9 play frame; a wider or taller window widens the frustum around it (Hor+ / Vert+)
         cam.setFrustumPerspective(fov, Art.W / (float) Art.H, 10f, 200_000f);
+        float ex = homebound.ViewExtent.x, ey = homebound.ViewExtent.y;
+        if (ex != 1f || ey != 1f) {
+            cam.setFrustum(cam.getFrustumNear(), cam.getFrustumFar(), cam.getFrustumLeft() * ex, cam.getFrustumRight() * ex,
+                    cam.getFrustumTop() * ey, cam.getFrustumBottom() * ey);
+        }
         cam.setLocation(eye);
         Vector3f f = forward(T1);
         Vector3f u = T2.set(up);
@@ -94,9 +100,13 @@ final class CinePose {
         if (roll != 0) { Q.fromAngleNormalAxis(roll * FastMath.DEG_TO_RAD, f); Q.multLocal(u0); }
         Vector3f left = T3.set(u0).crossLocal(f).normalizeLocal();
         Vector3f u = T4.set(f).crossLocal(left).normalizeLocal();
-        float ty = FastMath.tan(fov * FastMath.DEG_TO_RAD / 2f), tx = ty * Art.W / Art.H;
+        // the play field is the whole screen (homebound.Field), and the frustum is widened by the view extents
+        float ty = FastMath.tan(fov * FastMath.DEG_TO_RAD / 2f) * homebound.ViewExtent.y;
+        float tx = FastMath.tan(fov * FastMath.DEG_TO_RAD / 2f) * Art.W / Art.H * homebound.ViewExtent.x;
         float need = 0;
-        float[][] corners = {{0, 0}, {Art.W, 0}, {Art.W, Art.H}, {0, Art.H}};
+        float fx0 = (float) homebound.Field.x0(), fx1 = (float) homebound.Field.x1();
+        float fy0 = (float) homebound.Field.y0(), fy1 = (float) homebound.Field.y1();
+        float[][] corners = {{fx0, fy0}, {fx1, fy0}, {fx1, fy1}, {fx0, fy1}};
         for (float[] c : corners) {
             float px = c[0] - eye.x, py = -eye.y, pz = c[1] - eye.z;
             float zc = px * f.x + py * f.y + pz * f.z;

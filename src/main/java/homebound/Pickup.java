@@ -16,7 +16,7 @@ public final class Pickup extends Entity {
         double a = Art.RNG.nextDouble() * Math.PI * 2, sp = kind == SHARD ? Art.rand(60, 200) : Art.rand(30, 80);
         vx = Math.cos(a) * sp; vy = Math.sin(a) * sp;
         r = kind == SHARD ? 6 : 14;
-        life = kind == SHARD ? 7 : 14;
+        life = (kind == SHARD ? 7 : 14) * Field.reach(); // kills happen farther away on bigger screens
         t = Art.RNG.nextDouble() * 5;
     }
 
@@ -44,8 +44,8 @@ public final class Pickup extends Entity {
                 if (sp > max) { vx *= max / sp; vy *= max / sp; }
             }
         }
-        x = Art.clamp(x + vx * dt, 8, Art.W - 8);
-        y = Art.clamp(y + vy * dt, 110, Art.H - 8); // keep clear of the HUD
+        x = Art.clamp(x + vx * dt, Field.x0() + 8, Field.x1() - 8);
+        y = Art.clamp(y + vy * dt, Field.y0() + 110, Field.y1() - 8); // keep clear of the HUD
     }
 
     @Override

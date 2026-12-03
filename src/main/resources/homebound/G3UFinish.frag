@@ -2,6 +2,7 @@
 // HDR -> display: edge-only chromatic aberration, exposure, ACES filmic tone curve, gentle saturation, vignette.
 uniform sampler2D m_Texture;
 uniform float m_Exposure, m_Vignette, m_Aberration, m_Saturation;
+uniform vec2 m_Extent; // window size / 16:9 play frame size (ViewExtent); 1,1 on a 16:9 screen
 varying vec2 texCoord;
 
 // ACES filmic (Stephen Hill's RRT+ODT fit, with the sRGB->AP1 input and output matrices): a gentle toe, a long
@@ -21,7 +22,11 @@ void main() {
     float r2 = dot(da, da);
     vec3 c;
     if (m_Aberration > 0.0) {
-        vec2 off = d * m_Aberration * smoothstep(0.18, 0.9, r2);
+        // tuned on the 16:9 frame: the fringe starts at the same distance from the centre on any screen and reaches
+        // the same strength at the window edge as at a 16:9 edge, instead of growing with a wider or taller window
+        vec2 ext = max(m_Extent, vec2(1.0));
+        vec2 f = d * ext * vec2(1.7778, 1.0);
+        vec2 off = d / ext * m_Aberration * smoothstep(0.18, 0.9, dot(f, f));
         c.r = texture2D(m_Texture, texCoord - off).r;
         c.g = texture2D(m_Texture, texCoord).g;
         c.b = texture2D(m_Texture, texCoord + off).b;

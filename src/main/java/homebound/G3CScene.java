@@ -145,12 +145,14 @@ public final class G3CScene {
         stars.setCullHint(gw < 0.999f ? Spatial.CullHint.Never : Spatial.CullHint.Always);
         float pxW = cam.getWidth() * (cam.getViewPortRight() - cam.getViewPortLeft()), pxH = cam.getHeight() * (cam.getViewPortTop() - cam.getViewPortBottom());
         starMat.setVector2("Px", new Vector2f(2f / Math.max(1, pxW), 2f / Math.max(1, pxH)));
-        starMat.setFloat("PxScale", Math.max(0.75f, pxH / 720f));
+        starMat.setFloat("PxScale", Math.max(0.75f, pxH / ViewExtent.y / 720f));   // per px of the 16:9 frame
 
         // --- the nebula is a screen-space backdrop: pan it with the camera's rotation so it reads as far away
         Vector3f fwd = cam.getDirection(), left = cam.getLeft(), up = cam.getUp();
         if (w > 0.001f) {
-            float focal = 360f / FastMath.tan(cam.getFrustumTop() / cam.getFrustumNear() > 0 ? FastMath.atan(cam.getFrustumTop() / cam.getFrustumNear()) : 0.26f);
+            // logical px per unit of tan: the frame's half height (360) spans the frustum's top / extent
+            float tanTop = cam.getFrustumTop() / cam.getFrustumNear();
+            float focal = 360f * ViewExtent.y / (tanTop > 0 ? tanTop : 0.26f);
             // angular step since last frame about the camera's up (pan) and left (tilt) axes
             float yaw = tmp.set(lastFwd).crossLocal(fwd).dot(up);
             float pitch = tmp.set(lastFwd).crossLocal(fwd).dot(left);
@@ -259,15 +261,16 @@ public final class G3CScene {
         // project the Sun direction to logical screen space (1280x720, y down)
         Vector3f fwd = cam.getDirection(), left = cam.getLeft(), up = cam.getUp(), s = G3Universe.SUN_DIR;
         float z = s.dot(fwd);
-        float tanY = cam.getFrustumTop() / cam.getFrustumNear();
-        float aspect = Art.W / (float) Art.H;
+        // the frustum covers the whole window: the 16:9 frame plus ViewExtent around it
+        float tanY = cam.getFrustumTop() / cam.getFrustumNear(), tanX = cam.getFrustumRight() / cam.getFrustumNear();
+        float hx = 640f * ViewExtent.x, hy = 360f * ViewExtent.y;   // logical half size of the view
         float vis = 0;
         Vector2f sp = new Vector2f(-4000, -4000);
         if (z > 0.02f) {
             float x = -s.dot(left) / z, y = s.dot(up) / z;
-            sp.set(640 + x / (tanY * aspect) * 640, 360 - y / tanY * 360);
-            // fades as the Sun leaves the frame (the glare lingers a little past the edge)
-            float ox = Math.max(0, Math.abs(sp.x - 640) - 640), oy = Math.max(0, Math.abs(sp.y - 360) - 360);
+            sp.set(640 + x / tanX * hx, 360 - y / tanY * hy);
+            // fades as the Sun leaves the view (the glare lingers a little past the edge)
+            float ox = Math.max(0, Math.abs(sp.x - 640) - hx), oy = Math.max(0, Math.abs(sp.y - 360) - hy);
             vis = 1f - smooth(0f, 700f, (float) Math.hypot(ox, oy));
             vis *= sunOcclusion(cam.getLocation());
         }
@@ -286,7 +289,7 @@ public final class G3CScene {
         if (gr != null) flareMat.setFloat("GlareRadius", Math.min(130f, Math.max((Float) gr.getValue(), 40f + 90f * h)));
         flareMat.setFloat("Flash", 0f);
         flareNode.setCullHint(vis > 0 ? Spatial.CullHint.Never : Spatial.CullHint.Always);
-        float tanX = tanY * aspect;
+        flareMat.setVector2("Extent", new Vector2f(ViewExtent.x, ViewExtent.y));
         flareNode.setLocalTranslation(cam.getLocation());
         flareNode.setLocalRotation(cam.getRotation());
         flareNode.setLocalScale(tanX, tanY, 1f);

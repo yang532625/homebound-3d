@@ -23,8 +23,9 @@ public abstract class Enemy extends Target {
 
     /** Keeps the ship on-screen once it has flown in. */
     protected void keepInside(double margin) {
+        double fx0 = Field.x0(), fx1 = Field.x1(), fy0 = Field.y0(), fy1 = Field.y1();
         if (!entered) {
-            if (x > margin && x < Art.W - margin && y > margin && y < Art.H - margin) { entered = true; return; }
+            if (x > fx0 + margin && x < fx1 - margin && y > fy0 + margin && y < fy1 - margin) { entered = true; return; }
             // safety net: nothing may loiter off-screen and stall a wave; drift in after 2.5 s
             outsideT += 1 / 120.0;
             if (outsideT > 2.5) {
@@ -33,10 +34,10 @@ public abstract class Enemy extends Target {
             }
             return;
         }
-        if (x < margin) { x = margin; vx = Math.abs(vx); }
-        if (x > Art.W - margin) { x = Art.W - margin; vx = -Math.abs(vx); }
-        if (y < margin) { y = margin; vy = Math.abs(vy); }
-        if (y > Art.H - margin) { y = Art.H - margin; vy = -Math.abs(vy); }
+        if (x < fx0 + margin) { x = fx0 + margin; vx = Math.abs(vx); }
+        if (x > fx1 - margin) { x = fx1 - margin; vx = -Math.abs(vx); }
+        if (y < fy0 + margin) { y = fy0 + margin; vy = Math.abs(vy); }
+        if (y > fy1 - margin) { y = fy1 - margin; vy = -Math.abs(vy); }
     }
 
     /** Pushes away from nearby allies so swarms don't stack into one blob. */

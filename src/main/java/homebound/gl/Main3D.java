@@ -49,6 +49,11 @@ public final class Main3D extends SimpleApplication {
     /** 1600x900 when it fits comfortably; otherwise 16:9 at about 85% of the usable screen (laptops, 150% scaling). */
     private static int[] initialWindowSize() {
         int w = 1600, h = 900;
+        String forced = System.getProperty("hb.window"); // dev: -Dhb.window=1720x720 tests other aspect ratios
+        if (forced != null && forced.matches("\\d{1,5}x\\d{1,5}")) {
+            String[] p = forced.split("x");
+            return new int[]{Math.max(320, Integer.parseInt(p[0])), Math.max(200, Integer.parseInt(p[1]))};
+        }
         if (MacLaunch.IS_MAC) return new int[]{w, h}; // no AWT on the macOS first thread
         try {
             java.awt.Rectangle b = java.awt.GraphicsEnvironment.getLocalGraphicsEnvironment().getMaximumWindowBounds();
@@ -102,6 +107,18 @@ public final class Main3D extends SimpleApplication {
             homebound.Sfx.disable();
             homebound.Save.disable(); // test runs must never touch the player's save file
         }
+        // players start in borderless fullscreen on their monitor, whatever its shape (F11 returns to a window);
+        // dev runs stay windowed unless -Dhb.fullscreen=true
+        boolean devRun = System.getProperty("hb.shots") != null || System.getProperty("hb.scene") != null
+                || System.getProperty("hb.cine") != null || System.getProperty("hb.ui") != null
+                || System.getProperty("hb.window") != null || System.getProperty("hb.f11") != null
+                || Boolean.getBoolean("homebound.demo");
+        if (Boolean.parseBoolean(System.getProperty("hb.fullscreen", devRun ? "false" : "true"))) {
+            s.setFullscreenMode(AppSettings.FULLSCREEN_MODE_BORDERLESS_WINDOW);
+            s.setFullscreen(true);
+        }
+        app.windowedW = win[0];
+        app.windowedH = win[1];
         app.setSettings(s);
         app.setShowSettings(false);
         app.setPauseOnLostFocus(false);
@@ -130,6 +147,9 @@ public final class Main3D extends SimpleApplication {
 
         homebound.Main.startBackgroundWork();
 
+        // the play field follows the window from the first frame: seed the extents before the title spawns its rocks
+        Overlay.Rect r0 = Overlay.Rect.fit(settings.getWidth(), settings.getHeight());
+        homebound.ViewExtent.set(settings.getWidth() / Math.max(1f, r0.w()), settings.getHeight() / Math.max(1f, r0.h()));
         game = new Game(input);
         stage = new Stage(this);
         overlay = new Overlay(guiNode, assetManager, renderer);

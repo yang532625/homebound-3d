@@ -10,6 +10,7 @@ MaterialDef G3USky {
         Vector3 Accent
         Vector2 Offset
         Vector2 BandOffset
+        Vector2 Extent
         Vector4 River
         Vector4 Band
         Float Seed

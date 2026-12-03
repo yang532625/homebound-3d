@@ -31,6 +31,16 @@ final class G3USky {
     private static final float[] DRIFT = {4, 9, 18};
     private static final int[] CYCLES = {0, 1, 2};   // whole log-radius cycles per warp: the field ends where it began
     private static final float SPAN = (float) (Math.log(900) - Math.log(6));
+    /** The wrapped star field (1480x920, covering the 16:9 frame plus a 100 px margin). */
+    private static final float WRAP_W = Art.W + 200, WRAP_H = Art.H + 200;
+    /**
+     * Wider or taller screens draw copies of the same field beside it, tile (tx, ty) in field periods, kx in
+     * [-TX, TX], ky in [-TY, TY]: 2 x 1 covers about 6.6x the frame width and 3.5x its height. Only the copies the
+     * view reaches are drawn, so a 16:9 screen draws exactly the original field.
+     */
+    private static final int TX = 2, TY = 1;
+    private final Material[][] tiles = new Material[3][(2 * TX + 1) * (2 * TY + 1)];
+    private final Geometry[][] tileGeo = new Geometry[3][(2 * TX + 1) * (2 * TY + 1)];
 
     G3USky(AssetManager am) {
         neb = new Material(am, "homebound/G3USky.j3md");
@@ -50,6 +60,12 @@ final class G3USky {
             m.setFloat("Twinkle", l == 0 ? 0.0f : 0.07f * l);
             m.setFloat("Gain", 1f);
             layers[l] = m;
+            int i = 0;
+            for (int ty = -TY; ty <= TY; ty++) for (int tx = -TX; tx <= TX; tx++) {
+                Material t = tx == 0 && ty == 0 ? m : m.clone();
+                t.setVector2("Tile", new Vector2f(tx, ty));
+                tiles[l][i++] = t;
+            }
         }
     }
 
@@ -100,11 +116,14 @@ final class G3USky {
         while (node.getQuantity() > 1) node.detachChildAt(1);
         Mesh[] sm = STARS.computeIfAbsent(seed, G3USky::stars);
         for (int l = 0; l < 3; l++) {
-            Geometry g = new Geometry("g3u-stars" + l, sm[l]);
-            g.setMaterial(layers[l]);
-            g.setQueueBucket(RenderQueue.Bucket.Sky);
-            g.setCullHint(Spatial.CullHint.Never);
-            node.attachChild(g);
+            for (int i = 0; i < tiles[l].length; i++) {
+                Geometry g = new Geometry("g3u-stars" + l + "-" + i, sm[l]);
+                g.setMaterial(tiles[l][i]);
+                g.setQueueBucket(RenderQueue.Bucket.Sky);
+                g.setCullHint(Spatial.CullHint.Never);
+                node.attachChild(g);
+                tileGeo[l][i] = g;
+            }
         }
     }
 
@@ -121,8 +140,19 @@ final class G3USky {
         neb.setVector2("BandOffset", new Vector2f((float) (camX * 0.012), (float) (camY * 0.012)));
         neb.setFloat("Warp", (float) warp);
         neb.setFloat("Zoom", (float) (0.05 * warp));
-        for (int l = 0; l < 3; l++) {
-            Material m = layers[l];
+        // the view spans logical x in [640 - 640 ex, 640 + 640 ex], y likewise; tile k spans [-100, 1380] + k WRAP_W
+        float vx0 = 640f - 640f * ViewExtent.x, vx1 = 640f + 640f * ViewExtent.x;
+        float vy0 = 360f - 360f * ViewExtent.y, vy1 = 360f + 360f * ViewExtent.y;
+        Vector2f ext = new Vector2f(ViewExtent.x, ViewExtent.y);
+        neb.setVector2("Extent", ext);
+        for (int l = 0; l < 3; l++) for (int i = 0; i < tiles[l].length; i++) {
+            Material m = tiles[l][i];
+            int tx = i % (2 * TX + 1) - TX, ty = i / (2 * TX + 1) - TY;
+            boolean seen = -100 + tx * WRAP_W < vx1 && Art.W + 100 + tx * WRAP_W > vx0
+                    && -100 + ty * WRAP_H < vy1 && Art.H + 100 + ty * WRAP_H > vy0;
+            if (tileGeo[l][i] != null) tileGeo[l][i].setCullHint(seen ? Spatial.CullHint.Never : Spatial.CullHint.Always);
+            if (!seen) continue;
+            m.setVector2("Extent", ext);
             float ox = (float) (-camX * PAR[l] - time * DRIFT[l]), oy = (float) (-camY * PAR[l]);
             m.setVector2("Offset", new Vector2f(ox, oy));
             m.setFloat("Flow", (float) (CYCLES[l] * SPAN * flowK));

@@ -11,13 +11,17 @@ public final class Boss extends Enemy {
     public int phase = 1;
     private boolean entering = true, dying;
     private double enterT, dyingT, boomT;
+    /** Entrance start height and sway amplitude, fixed at spawn / eased, so a window resize never makes the crown jump. */
+    private final double enterY0;
+    private double amp = 330 * ViewExtent.x;
     private double burstCd = 2.0, aimCd = 1.4, spiralAng, spiralT, spiralCd, spawnCd = 6, ringAng;
     private boolean spiralOn;
     private final double hpMul;
     public double displayHp;
 
     public Boss(double hpMul, double spdMul) {
-        super(Art.W / 2.0, -170, spdMul);
+        super(Art.W / 2.0, Field.y0() - 170, spdMul);
+        enterY0 = y;
         this.hpMul = hpMul;
         r = 84;
         maxHp = hp = 1500 * hpMul;
@@ -69,7 +73,7 @@ public final class Boss extends Enemy {
         if (entering) {
             enterT += dt;
             double p = Art.easeOutCubic(enterT / 2.6);
-            y = Art.lerp(-170, 190, p);
+            y = Art.lerp(enterY0, 190, p); // rests at the same distance from the ship on any screen (fair fight)
             if (enterT >= 2.6) { entering = false; t = 0; }
             return;
         }
@@ -102,7 +106,8 @@ public final class Boss extends Enemy {
         }
         // movement
         double sway = phase == 3 ? 0.55 : 0.35;
-        x = Art.W / 2.0 + Math.sin(t * sway) * 330;
+        amp += (330 * ViewExtent.x - amp) * Math.min(1, dt * 1.5); // wider screens: the crown sweeps the wider field
+        x = Art.W / 2.0 + Math.sin(t * sway) * amp;
         y = 190 + Math.sin(t * 0.7) * 34;
 
         // phase transitions

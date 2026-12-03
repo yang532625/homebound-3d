@@ -498,7 +498,7 @@ public final class Game {
                 if (fireworkT <= 0) {
                     fireworkT = Art.rand(0.25, 0.6);
                     // side thirds only, so bursts never sit on the headline
-                    double fx = Art.RNG.nextBoolean() ? Art.rand(110, 360) : Art.rand(Art.W - 360, Art.W - 110);
+                    double fx = Art.RNG.nextBoolean() ? Art.rand(Field.x0() + 110, Field.x0() + 360) : Art.rand(Field.x1() - 360, Field.x1() - 110);
                     double fy = Art.rand(300, 540);
                     Color c = new Color[]{Art.GOLD, Art.PINK, Art.CYAN, Art.GREEN, Art.VIOLET}[Art.RNG.nextInt(5)];
                     world.fx.burst(Particles.SPARK, fx, fy, 46, 120, 360, 0.7, 1.4, 2, c, 1.6);

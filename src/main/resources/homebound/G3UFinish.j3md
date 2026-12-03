@@ -7,6 +7,7 @@ MaterialDef G3UFinish {
         Float Vignette : 0.3
         Float Aberration : 0.0
         Float Saturation : 1.0
+        Vector2 Extent
     }
     Technique {
         VertexShader   GLSL150: Common/MatDefs/Post/Post.vert

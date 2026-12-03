@@ -2,6 +2,7 @@ MaterialDef G3UFlare {
     MaterialParameters {
         Int BoundDrawBuffer
         Vector2 SunPos
+        Vector2 Extent
         Vector3 Tint
         Float Core
         Float CoreSize

@@ -34,6 +34,8 @@ final class G3UPost {
         @Override protected void preFrame(float tpf) {
             time += tpf;
             if (mat.getMaterialDef().getMaterialParam("Time") != null) mat.setFloat("Time", time % 1000f);
+            if (mat.getMaterialDef().getMaterialParam("Extent") != null)
+                mat.setVector2("Extent", new com.jme3.math.Vector2f(ViewExtent.x, ViewExtent.y));
         }
     }
 

@@ -6,30 +6,39 @@ attribute vec3 inPosition;
 attribute vec2 inTexCoord;
 attribute vec2 inTexCoord2;
 attribute vec4 inColor;
-uniform vec2 m_Offset, m_Wrap;
+uniform vec2 m_Offset, m_Wrap, m_Extent, m_Tile;
 uniform float m_Flow, m_Streak, m_Warp, m_PxScale, m_Time, m_Twinkle, m_Gain;
 varying vec2 vLocal;
 varying vec3 vCol;
 varying float vLen, vHalf, vSpike, vScale;
 
 void main() {
-    vec2 p = mod(inPosition.xy + m_Offset, m_Wrap) - 100.0;
+    // the wrapped 1480x920 field covers the 16:9 frame (exactly the original field); wider or taller views draw extra
+    // copies of it beside the frame (m_Tile = which copy, in field periods; (0,0) is the core field)
+    vec2 p = mod(inPosition.xy + m_Offset, m_Wrap) - 100.0 + m_Tile * m_Wrap;
     vec2 c = vec2(640.0, 360.0);
     vec2 d = p - c;
-    float r = max(length(d), 1e-3);
-    vec2 dir = d / r;
+    bool core = m_Tile == vec2(0.0);
+    // the warp flows only the core field, in a radius normalised to the view so it reaches the corners of wide
+    // screens too (ek = 1 on 16:9: the original flow); the side copies hold still and fade out while it runs
+    float ek = max(max(m_Extent.x, m_Extent.y), 1.0);
+    float flow = core ? m_Flow : 0.0, streak = core ? m_Streak : 0.0;
+    float dl = max(length(d), 1e-3);
+    vec2 dir = d / dl;
+    float r = dl / ek;
     const float RMIN = 1.7918, RMAX = 6.66;    // log(6), log(780)
     float span = RMAX - RMIN;
     float rho = log(max(r, 6.0));
-    float rho2 = RMIN + mod(rho - RMIN + m_Flow, span);
-    if (m_Flow == 0.0) rho2 = rho;
-    float fade = m_Flow == 0.0 ? 1.0 : smoothstep(0.0, 0.8, rho2 - RMIN);
+    float rho2 = RMIN + mod(rho - RMIN + flow, span);
+    if (flow == 0.0) rho2 = rho;
+    float fade = flow == 0.0 ? 1.0 : smoothstep(0.0, 0.8, rho2 - RMIN);
+    if (!core) fade *= 1.0 - smoothstep(0.0, 0.3, m_Warp);
     // while warping, the field near the vanishing point stays dim (no pile-up of wrapped stars at the centre)
     fade *= mix(1.0, smoothstep(20.0, 260.0, exp(rho2)), clamp(m_Warp * 2.0, 0.0, 1.0));
-    vec2 head = c + dir * (m_Flow == 0.0 ? r : exp(rho2));
-    vec2 tail = c + dir * exp(max(RMIN, rho2 - m_Streak));
-    float len = m_Streak > 0.0 ? length(head - tail) : 0.0;
-    if (m_Streak <= 0.0) tail = head;
+    vec2 head = flow == 0.0 ? p : c + dir * exp(rho2) * ek;
+    vec2 tail = c + dir * exp(max(RMIN, rho2 - streak)) * ek;
+    float len = streak > 0.0 ? length(head - tail) : 0.0;
+    if (streak <= 0.0) tail = head;
     float s = max(0.62 / m_PxScale, 0.45) * inPosition.z;
     float lum = dot(inColor.rgb, vec3(0.3, 0.6, 0.1));
     float hw = s * (3.2 + 2.5 * sqrt(lum) + 30.0 * inTexCoord2.x);
@@ -45,5 +54,6 @@ void main() {
     vScale = s;
     float tw = 1.0 + m_Twinkle * sin(m_Time * (1.1 + inColor.a * 2.3) + inColor.a * 40.0);
     vCol = inColor.rgb * m_Gain * tw * fade * (1.0 + 1.5 * m_Warp);
-    gl_Position = vec4(pos.x / 640.0 - 1.0, 1.0 - pos.y / 360.0, 1.0, 1.0);
+    vec2 ext = max(m_Extent, vec2(1.0));
+    gl_Position = vec4((pos.x - 640.0) / (640.0 * ext.x), (360.0 - pos.y) / (360.0 * ext.y), 1.0, 1.0);
 }

@@ -56,20 +56,20 @@ public final class Asteroid extends Target {
         rot += rotSpeed * dt;
         age += dt;
         if (flash > 0) flash -= dt;
-        double m = r + 24;
-        if (x < -m) x = Art.W + m - 1;
-        else if (x > Art.W + m) x = -m + 1;
-        if (y < -m) y = Art.H + m - 1;
-        else if (y > Art.H + m) y = -m + 1;
+        double m = r + 24, fx0 = Field.x0(), fx1 = Field.x1(), fy0 = Field.y0(), fy1 = Field.y1();
+        if (x < fx0 - m) x = fx1 + m - 1;
+        else if (x > fx1 + m) x = fx0 - m + 1;
+        if (y < fy0 - m) y = fy1 + m - 1;
+        else if (y > fy1 + m) y = fy0 - m + 1;
         // safety net: a rock skimming just outside an edge can't be shot and would stall the wave.
         // After 1.2 s off-screen, guarantee it a minimum inward speed on the offending axis.
-        boolean outX = x < 0 || x > Art.W, outY = y < 0 || y > Art.H;
+        boolean outX = x < fx0 || x > fx1, outY = y < fy0 || y > fy1;
         offT = outX || outY ? offT + dt : 0;
         if (offT > 1.2) {
-            if (x < 0 && vx < 45) vx = 45;
-            if (x > Art.W && vx > -45) vx = -45;
-            if (y < 0 && vy < 45) vy = 45;
-            if (y > Art.H && vy > -45) vy = -45;
+            if (x < fx0 && vx < 45) vx = 45;
+            if (x > fx1 && vx > -45) vx = -45;
+            if (y < fy0 && vy < 45) vy = 45;
+            if (y > fy1 && vy > -45) vy = -45;
         }
     }
 
