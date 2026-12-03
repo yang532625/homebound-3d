@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/icon.png" width="160" alt="HOMEBOUND icon: the HALCYON heading home to Earth at sunrise"></p>
+
 # HOMEBOUND 3D
 
 **Neptune is 4.5 billion km from home. Fly back.**
@@ -131,6 +133,7 @@ java -jar Homebound3D.jar --version                      # author and build sign
 java -jar Homebound3D.jar --selftest                     # bots play the campaign and the Grand Tour (headless)
 java -Dhb.cine=opening -jar Homebound3D.jar              # play a cutscene directly (opening, leg2-4, boss, bossdeath, finale)
 java -Dhb.scene=boss -Dhb.shots=5 -jar Homebound3D.jar   # scripted scene + screenshot
+java -cp Homebound3D.jar homebound.IconLab DIR           # render the app icon from the game's art
 ```
 
 ## Build from source

@@ -32,6 +32,20 @@ public final class Main3D extends SimpleApplication {
     /** dev: -Dhb.glFallbackTest=true asks for GL 4.5 even on macOS, to exercise the GL 3.2 retry path there. */
     private static final boolean GL_FALLBACK_TEST = Boolean.getBoolean("hb.glFallbackTest");
 
+    /**
+     * Window / taskbar icons (rendered by homebound.IconLab from the game's art), largest first: jME hands only the
+     * first one to SDL, which scales it for the title bar and taskbar. Empty if they cannot be read.
+     */
+    private static Object[] windowIcons() {
+        java.util.List<Object> out = new java.util.ArrayList<>();
+        for (int n : new int[]{256, 128, 64, 48, 32, 16}) {
+            try (java.io.InputStream in = Main3D.class.getResourceAsStream("/homebound/icon/icon_" + n + ".png")) {
+                if (in != null) out.add(javax.imageio.ImageIO.read(in));
+            } catch (Exception ignored) { }
+        }
+        return out.toArray();
+    }
+
     /** 1600x900 when it fits comfortably; otherwise 16:9 at about 85% of the usable screen (laptops, 150% scaling). */
     private static int[] initialWindowSize() {
         int w = 1600, h = 900;
@@ -70,6 +84,8 @@ public final class Main3D extends SimpleApplication {
         Main3D app = new Main3D();
         AppSettings s = new AppSettings(true);
         s.setTitle("HOMEBOUND");
+        // jME applies only icons[0]; on macOS that would replace the bundle's .icns in the Dock, so leave it there
+        if (!MacLaunch.IS_MAC) s.setIcons(windowIcons());
         int[] win = initialWindowSize();
         s.setResolution(win[0], win[1]);
         s.setResizable(true);
