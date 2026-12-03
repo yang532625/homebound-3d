@@ -11,18 +11,20 @@ Built by **Yang Torres Aguilera** for **CGS 1060: "Make a game with Java and a L
 <p align="center">
   <a href="https://github.com/yang532625/homebound-3d/releases/latest/download/HOMEBOUND-3D-Windows.zip"><img src="https://img.shields.io/badge/Download-Windows-0078D6?style=for-the-badge" alt="Download for Windows"></a>
   <a href="https://github.com/yang532625/homebound-3d/releases/latest/download/HOMEBOUND-3D-macOS.zip"><img src="https://img.shields.io/badge/Download-macOS%20(Apple%20Silicon)-111111?style=for-the-badge" alt="Download for macOS"></a>
-  <a href="https://github.com/yang532625/homebound-3d/releases/latest/download/Homebound3D.jar"><img src="https://img.shields.io/badge/Download-.jar%20(Intel%20Mac%20%2F%20Linux)-E76F00?style=for-the-badge" alt="Download the jar"></a>
+  <a href="https://github.com/yang532625/homebound-3d/releases/latest/download/HOMEBOUND-3D-Java.zip"><img src="https://img.shields.io/badge/Download-Java%20(Intel%20Mac%20%2F%20Linux)-E76F00?style=for-the-badge" alt="Download the Java version"></a>
 </p>
 
 ## Download and play
 
 Click the button for your computer above, or pick a file below (all versions: **[Releases](../../releases/latest)**). Use these buttons, not GitHub's green *Code* button: that one downloads the source code, not the game. The Windows and macOS downloads include Java: you don't need to install anything.
 
+**Where did it go?** Your browser saves the file in its download folder (usually *Downloads*). In Chrome, click the download icon at the top right of the window and choose **Show in folder**. Each file is about 110 MB, so give it a moment.
+
 | Computer | File | How to start |
 |---|---|---|
 | **Windows 10/11** (64-bit) | [HOMEBOUND-3D-Windows.zip](https://github.com/yang532625/homebound-3d/releases/latest/download/HOMEBOUND-3D-Windows.zip) | Unzip it, open the `HOMEBOUND` folder and double-click `HOMEBOUND.exe`. |
 | **macOS** (Apple Silicon: M1, M2, M3, M4) | [HOMEBOUND-3D-macOS.zip](https://github.com/yang532625/homebound-3d/releases/latest/download/HOMEBOUND-3D-macOS.zip) | Unzip it, move `HOMEBOUND.app` to Applications and double-click it. The first time, see the note below. |
-| **Intel Mac, Linux, other** | [Homebound3D.jar](https://github.com/yang532625/homebound-3d/releases/latest/download/Homebound3D.jar) | Install [Java 17 or newer](https://adoptium.net/), then run `java -jar Homebound3D.jar`. |
+| **Intel Mac, Linux, other** | [HOMEBOUND-3D-Java.zip](https://github.com/yang532625/homebound-3d/releases/latest/download/HOMEBOUND-3D-Java.zip) | Install [Java 17 or newer](https://adoptium.net/), unzip it, then run `java -jar Homebound3D.jar` in that folder. |
 
 **First launch warnings.** The game is not signed with a paid developer certificate, so your system warns you the first time:
 
